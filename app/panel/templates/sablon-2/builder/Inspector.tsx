@@ -1,13 +1,14 @@
 'use client';
 
 import { nanoid } from 'nanoid';
-import { GalleryColumns, GalleryImage, SocialLink, SocialPlatform, TemplateBlock } from './types';
+import { columnWidths, ColumnWidth, GalleryColumns, GalleryImage, SocialLink, SocialPlatform, TemplateBlock } from './types';
 import { useTemplate2Store } from './store';
 import { ensureUrlProtocol } from './validators';
 import { getBlockBackground, getBlockPadding, setBlockBackground, setBlockPadding, galleryCaptionsEnabled } from './blockStyle';
 import { formatButtonPadding, parseButtonPadding, parsePadding, updatePaddingVertical, updatePaddingHorizontal, ensureReadablePadding } from './parsePadding';
 import { RangeSlider } from './SpacingSlider';
 import { GISE_BRAND, BRAND_BG_PRESETS } from './brandColors';
+import EventFeedSearch from './EventFeedSearch';
 
 function findBlock(blocks: TemplateBlock[], id: string | null): TemplateBlock | null {
   if (!id) return null;
@@ -100,12 +101,6 @@ function ButtonColorFields({
 function parsePxValue(value: string | undefined, fallback: number): number {
   const match = (value || '').trim().match(/^(-?\d+(?:\.\d+)?)/);
   return match ? Number(match[1]) : fallback;
-}
-
-function halfOfFontSize(fontSize: string, fallback = 13): string {
-  const px = Number.parseInt(fontSize, 10);
-  const base = Number.isFinite(px) ? px : fallback;
-  return `${Math.max(6, Math.round(base / 2))}px`;
 }
 
 function ButtonSizeControls({
@@ -455,6 +450,23 @@ export default function Inspector() {
         <BlockBackgroundControls block={block} />
         <BlockSpacingControls block={block} />
 
+        {block.type === 'columns' ? (
+          <Field label="Sütun genişlikleri (sol / sağ)">
+            <select
+              value={block.style.leftWidth ?? 50}
+              onChange={(event) => {
+                const leftWidth = Number(event.target.value) as ColumnWidth;
+                updateBlock(block.id, (current) =>
+                  current.type === 'columns' ? { ...current, style: { ...current.style, leftWidth } } : current,
+                );
+              }}
+              className={inputClass}
+            >
+              {columnWidths.map((width) => <option key={width} value={width}>%{width} / %{100 - width}</option>)}
+            </select>
+          </Field>
+        ) : null}
+
         {block.type === 'heading' ? <TextStyleControls block={block} /> : null}
 
         {block.type === 'text' ? <TextStyleControls block={block} /> : null}
@@ -508,6 +520,7 @@ export default function Inspector() {
                 className={inputClass}
               />
             </Field>
+            <EventFeedSearch block={block} />
             <ImageStyleControls block={block} />
             <button
               type="button"
@@ -557,6 +570,7 @@ export default function Inspector() {
                 className={inputClass}
               />
             </Field>
+            <EventFeedSearch block={block} />
             <Field label="Hero görsel boyutu">
               <input
                 type="range"
@@ -934,6 +948,7 @@ export default function Inspector() {
                 className={inputClass}
               />
             </Field>
+            <EventFeedSearch block={block} />
             <Field label="Ürün görsel boyutu">
               <input
                 type="range"
@@ -1358,10 +1373,10 @@ function GalleryControls({ block }: { block: Extract<TemplateBlock, { type: 'gal
           }}
           className={inputClass}
         >
-          <option value={2}>2'li Görsel</option>
-          <option value={3}>3'lü Görsel</option>
-          <option value={4}>4'lü Görsel</option>
-          <option value={5}>5'li Görsel</option>
+          <option value={2}>2 Görsel</option>
+          <option value={3}>3 Görsel</option>
+          <option value={4}>4 Görsel</option>
+          <option value={5}>5 Görsel</option>
         </select>
       </Field>
       <Field label="Toplu görsel boyutu">
@@ -1529,6 +1544,7 @@ function GalleryControls({ block }: { block: Extract<TemplateBlock, { type: 'gal
               className={inputClass}
               placeholder="Tıklama linki: https://..."
             />
+            <EventFeedSearch block={block} imageId={image.id} compact />
             <input
               value={image.caption || ''}
               onChange={(event) =>

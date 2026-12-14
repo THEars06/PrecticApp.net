@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { nanoid } from 'nanoid';
-import { createBlock, createDesignFromPreset, defaultSettings } from './presets';
+import { createBlock, createDesignFromPreset, createPaletteBlock, defaultSettings } from './presets';
+import { PaletteBlockId } from './palette';
 import { ensureReadablePadding } from './parsePadding';
-import { BlockType, DeviceMode, PresetId, TemplateBlock, TemplateDesign, TemplateMeta, TemplateSettings } from './types';
+import { DeviceMode, PresetId, TemplateBlock, TemplateDesign, TemplateMeta, TemplateSettings } from './types';
 
 const emptyMeta: TemplateMeta = {
   name: '',
@@ -37,8 +38,9 @@ function normalizeBlock(block: TemplateBlock): TemplateBlock {
       content: {
         ...block.content,
         images: block.content.images.map((image) => {
-          const { width: _ignored, ...rest } = image;
-          return rest;
+          const normalized = { ...image };
+          delete normalized.width;
+          return normalized;
         }),
       },
       style: {
@@ -76,20 +78,32 @@ function cloneBlock(block: TemplateBlock): TemplateBlock {
   return cloned;
 }
 
-function replaceBlock(blocks: TemplateBlock[], id: string, updater: (block: TemplateBlock) => TemplateBlock): TemplateBlock[] {
-  return blocks.map((block) => {
-    if (block.id === id) return updater(block);
-    if (block.type === 'columns') {
-      return {
-        ...block,
-        content: {
-          left: replaceBlock(block.content.left, id, updater),
-          right: replaceBlock(block.content.right, id, updater),
-        },
-      };
+type UpdateBlockList = (blocks: TemplateBlock[], index: number) => TemplateBlock[];
+
+function updateBlockList(blocks: TemplateBlock[], id: string, update: UpdateBlockList): TemplateBlock[] {
+  const index = blocks.findIndex((block) => block.id === id);
+  if (index >= 0) return update(blocks, index);
+
+  for (const [index, block] of blocks.entries()) {
+    if (block.type !== 'columns') continue;
+    const { left, right } = block.content;
+    const nextLeft = updateBlockList(left, id, update);
+    const nextRight = nextLeft === left ? updateBlockList(right, id, update) : right;
+    if (nextLeft !== left || nextRight !== right) {
+      const next = [...blocks];
+      next[index] = { ...block, content: { ...block.content, left: nextLeft, right: nextRight } };
+      return next;
     }
-    return block;
-  });
+  }
+  return blocks;
+}
+
+function moveWithinList(blocks: TemplateBlock[], from: number, to: number): TemplateBlock[] {
+  if (to < 0 || to >= blocks.length || from === to) return blocks;
+  const next = [...blocks];
+  const [block] = next.splice(from, 1);
+  next.splice(to, 0, block);
+  return next;
 }
 
 function findBlock(blocks: TemplateBlock[], id: string | null): TemplateBlock | null {
@@ -114,7 +128,7 @@ type BuilderState = {
   setSettings: (settings: Partial<TemplateSettings>) => void;
   loadDesign: (design: TemplateDesign, meta?: Partial<TemplateMeta>) => void;
   resetFromPreset: (preset: PresetId, settings?: TemplateSettings, meta?: Partial<TemplateMeta>) => void;
-  addBlock: (type: BlockType, index?: number) => void;
+  addBlock: (type: PaletteBlockId, beforeId?: string) => void;
   addButtonBelow: (blockId: string) => void;
   moveBlock: (activeId: string, overId: string) => void;
   moveBlockByOffset: (id: string, offset: -1 | 1) => void;
@@ -137,6 +151,12 @@ export const useTemplate2Store = create<BuilderState>((set, get) => {
       past: [...state.past, state.design].slice(-40),
       future: [],
     }));
+  };
+
+  const editBlockList = (id: string, selectedId: string | null, update: UpdateBlockList) => {
+    const design = get().design;
+    const blocks = updateBlockList(design.blocks, id, update);
+    if (blocks !== design.blocks) commit({ ...design, blocks }, selectedId);
   };
 
   return {
@@ -173,59 +193,53 @@ export const useTemplate2Store = create<BuilderState>((set, get) => {
       });
     },
 
-    addBlock: (type, index) => {
-      const block = createBlock(type);
-      const blocks = [...get().design.blocks];
-      const insertAt = typeof index === 'number' ? Math.max(0, Math.min(index, blocks.length)) : blocks.length;
-      blocks.splice(insertAt, 0, block);
-      commit({ ...get().design, blocks }, block.id);
+    addBlock: (type, beforeId) => {
+      const design = get().design;
+      const block = createPaletteBlock(type);
+      const blocks = beforeId ? updateBlockList(design.blocks, beforeId, (siblings, index) =>
+        [...siblings.slice(0, index), block, ...siblings.slice(index)],
+      ) : design.blocks;
+      commit({ ...design, blocks: blocks === design.blocks ? [...blocks, block] : blocks }, block.id);
     },
 
     addButtonBelow: (blockId) => {
-      const blocks = [...get().design.blocks];
-      const index = blocks.findIndex((block) => block.id === blockId);
-      if (index < 0) return;
       const button = createBlock('button');
-      blocks.splice(index + 1, 0, button);
-      commit({ ...get().design, blocks }, button.id);
+      editBlockList(blockId, button.id, (blocks, index) =>
+        [...blocks.slice(0, index + 1), button, ...blocks.slice(index + 1)],
+      );
     },
 
     moveBlock: (activeId, overId) => {
-      const blocks = [...get().design.blocks];
-      const oldIndex = blocks.findIndex((block) => block.id === activeId);
-      const newIndex = blocks.findIndex((block) => block.id === overId);
-      if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
-      const [moved] = blocks.splice(oldIndex, 1);
-      blocks.splice(newIndex, 0, moved);
-      commit({ ...get().design, blocks }, activeId);
+      editBlockList(activeId, activeId, (blocks, index) =>
+        moveWithinList(blocks, index, blocks.findIndex((block) => block.id === overId)),
+      );
     },
 
     moveBlockByOffset: (id, offset) => {
-      const blocks = [...get().design.blocks];
-      const index = blocks.findIndex((block) => block.id === id);
-      const nextIndex = index + offset;
-      if (index < 0 || nextIndex < 0 || nextIndex >= blocks.length) return;
-      const [moved] = blocks.splice(index, 1);
-      blocks.splice(nextIndex, 0, moved);
-      commit({ ...get().design, blocks }, id);
+      editBlockList(id, id, (blocks, index) => moveWithinList(blocks, index, index + offset));
     },
 
     updateBlock: (id, updater) => {
-      commit({ ...get().design, blocks: replaceBlock(get().design.blocks, id, updater) }, id);
+      editBlockList(id, id, (blocks, index) => {
+        const updated = updater(blocks[index]);
+        if (updated === blocks[index]) return blocks;
+        const next = [...blocks];
+        next[index] = updated;
+        return next;
+      });
     },
 
     removeBlock: (id) => {
-      const blocks = get().design.blocks.filter((block) => block.id !== id);
-      commit({ ...get().design, blocks }, null);
+      editBlockList(id, null, (blocks, index) => [...blocks.slice(0, index), ...blocks.slice(index + 1)]);
     },
 
     duplicateBlock: (id) => {
-      const blocks = [...get().design.blocks];
-      const index = blocks.findIndex((block) => block.id === id);
-      if (index < 0) return;
-      const cloned = cloneBlock(blocks[index]);
-      blocks.splice(index + 1, 0, cloned);
-      commit({ ...get().design, blocks }, cloned.id);
+      const block = findBlock(get().design.blocks, id);
+      if (!block) return;
+      const cloned = cloneBlock(block);
+      editBlockList(id, cloned.id, (blocks, index) =>
+        [...blocks.slice(0, index + 1), cloned, ...blocks.slice(index + 1)],
+      );
     },
 
     selectBlock: (id) => set({ selectedId: id }),

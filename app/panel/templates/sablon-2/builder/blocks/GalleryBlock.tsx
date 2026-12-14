@@ -8,7 +8,9 @@ import { useImageUpload } from '../ImageUploadContext';
 import { galleryCaptionsEnabled } from '../blockStyle';
 import { aspectToCssRatio } from '../parsePadding';
 import { mobileButtonFont, mobileButtonMinHeight, mobileButtonPadding } from '../mobileButtonScale';
+import { resolveMobileColumns } from '../mobileUtils';
 import { GISE_BRAND } from '../brandColors';
+import EventFeedSearch from '../EventFeedSearch';
 import BlockFrame from './BlockFrame';
 
 const GALLERY_DEFAULT_BUTTON = 'Satın Al';
@@ -48,8 +50,10 @@ export default function GalleryBlock({ block }: { block: GalleryBlockType }) {
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const btnStyle = galleryButtonStyle(block, device);
-  const columnCount = block.style.columns;
   const visibleImages = block.content.images.slice(0, block.style.columns);
+  const columnCount = device === 'mobile'
+    ? Math.max(1, Math.min(visibleImages.length, resolveMobileColumns(block.style.columns, block.style.mobileColumns)))
+    : block.style.columns;
   const showCaptions = galleryCaptionsEnabled(block);
   const aspectRatio = block.style.imageAspectRatio || aspectToCssRatio(block.style.cropAspect ?? 1) || '1 / 1';
   const blockBg = block.style.blockBg;
@@ -339,6 +343,7 @@ export default function GalleryBlock({ block }: { block: GalleryBlockType }) {
                     </button>
                   ) : null}
                 </div>
+                <EventFeedSearch block={block} imageId={image.id} compact className="mt-2 text-left" />
                 <input
                   ref={(element) => {
                     inputRefs.current[image.id] = element;

@@ -5,24 +5,13 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import ExcelImportButton from '../components/ExcelImportButton';
+import { GiseAudienceCatalogue, GiseAudienceSelections, useGiseAudience } from '../components/GiseAudience';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3005';
 const GISE_KUPON_API_URL = process.env.NEXT_PUBLIC_GISE_KUPON_API_URL || 'http://localhost:3001';
 const SMS_MAX_CHARS = 480;
 const DEFAULT_BATCH_LIMIT = 10000;
 const DEFAULT_INTERVAL_HOURS = '0.5';
-
-const mockCampaigns = {
-  gise: [
-    { id: '1', name: 'Yılbaşı Konseri 2024', userCount: 1250 },
-    { id: '2', name: 'Tiyatro Festivali', userCount: 890 },
-    { id: '3', name: 'Stand-up Gecesi', userCount: 456 },
-    { id: '4', name: 'Caz Festivali', userCount: 2100 },
-    { id: '5', name: 'Rock Konseri', userCount: 3200 },
-    { id: '6', name: 'Bale Gösterisi', userCount: 780 },
-  ],
-};
-
 
 type SmsTemplate = {
   id: string;
@@ -64,6 +53,7 @@ export default function SmsPage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [selectedPlatform, setSelectedPlatform] = useState<Platform>(null);
+  const giseAudience = useGiseAudience('sms');
   const [label, setLabel] = useState('');
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
@@ -256,6 +246,7 @@ export default function SmsPage() {
       if (res.ok) {
         const data = await res.json();
         setAllUsersCount(data.total ?? 0);
+        giseAudience.reset();
         setUseAllUsers(true);
         setSelectedUsers([]);
         setSelectedCampaigns([]);
@@ -268,17 +259,22 @@ export default function SmsPage() {
     }
   };
 
+  const choosePlatform = (platform: Platform) => {
+    if (platform !== selectedPlatform) {
+      giseAudience.reset();
+      setSelectedCampaigns([]);
+      setCampaignUsers({});
+      setDraggedCampaign(null);
+      setSelectedPlatform(platform);
+    }
+  };
+
   const clearAllUsers = () => {
     setUseAllUsers(false);
     setAllUsersCount(0);
   };
 
-  const availableCampaigns =
-    selectedPlatform === 'gise'
-      ? mockCampaigns.gise
-      : selectedPlatform === 'kupon'
-        ? kuponCampaigns
-        : [];
+  const availableCampaigns = selectedPlatform === 'kupon' ? kuponCampaigns : [];
 
   const filteredCampaigns = availableCampaigns
     .filter((c) => !selectedCampaigns.find((sc) => sc.id === c.id))
@@ -296,9 +292,31 @@ export default function SmsPage() {
       String(u.phoneNumber).trim(),
   );
 
+  const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const explicitPhones = [
+    ...selectedUsers.flatMap((user) => {
+      if (uuidRe.test(user.id)) return [user.id];
+      return user.phoneNumber?.trim() ? [user.phoneNumber.trim()] : [];
+    }),
+    ...excelPhones,
+  ];
+  const knownPhones = new Set(
+    [...selectedUsers.map((user) => user.phoneNumber ?? ''), ...excelPhones].map((value) => {
+      let number = value.replace(/\D/g, '').replace(/^00/, '');
+      if (/^0\d{10}$/.test(number)) number = '90' + number.slice(1);
+      if (/^5\d{9}$/.test(number)) number = '90' + number;
+      return number;
+    }).filter((number) => /^\d{10,15}$/.test(number)),
+  );
+  const gisePhones = giseAudience.contacts.filter((phone) => !knownPhones.has(phone));
+  const recipients = selectedPlatform === 'gise' ? [...explicitPhones, ...gisePhones] : explicitPhones;
   const totalUsers = useAllUsers
     ? allUsersCount
-    : selectedCampaigns.reduce((acc, c) => acc + c.userCount, 0) + selectedUsers.length + excelPhones.length;
+    : selectedPlatform === 'gise' ? knownPhones.size + gisePhones.length
+      : selectedCampaigns.reduce((acc, c) => acc + c.userCount, 0) + selectedUsers.length + excelPhones.length;
+
+  const hasGiseAudience = selectedPlatform === 'gise' &&
+    Boolean(giseAudience.selections.length || giseAudience.pending || giseAudience.failure);
 
   const totalSteps = 4;
 
@@ -312,6 +330,15 @@ export default function SmsPage() {
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
+    if (selectedPlatform === 'gise') {
+      const choice = giseAudience.dragged.current;
+      if (choice && e.dataTransfer.types.includes('application/x-gise-audience')) {
+        clearAllUsers();
+        void giseAudience.select(choice);
+      }
+      giseAudience.dragged.current = null;
+      return;
+    }
     if (draggedCampaign && !selectedCampaigns.find((c) => c.id === draggedCampaign.id)) {
       setSelectedCampaigns([...selectedCampaigns, draggedCampaign]);
       if (selectedPlatform === 'kupon') {
@@ -343,6 +370,9 @@ export default function SmsPage() {
       case 1:
         return selectedPlatform !== null;
       case 2:
+        if (selectedPlatform === 'gise') {
+          return !giseAudience.pending && !giseAudience.failure && totalUsers > 0;
+        }
         return (
           selectedCampaigns.length > 0 ||
           selectedUsers.length > 0 ||
@@ -360,6 +390,7 @@ export default function SmsPage() {
 
   const handleSend = async () => {
     if (!selectedTemplate || !selectedProvider) return;
+    if (selectedPlatform === 'gise' && (giseAudience.pending || giseAudience.failure || totalUsers === 0)) return;
     setSending(true);
     try {
       const token = localStorage.getItem('accessToken');
@@ -375,22 +406,11 @@ export default function SmsPage() {
         body.audienceFilters = { isActive: true };
         if (selectedPlatform) body.audienceFilters.platform = selectedPlatform;
       } else {
-        const uuidRe =
-          /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-        body.recipients = [
-          ...selectedUsers.flatMap((u) => {
-            if (uuidRe.test(u.id)) return [u.id];
-            if (u.phoneNumber && String(u.phoneNumber).trim()) {
-              return [String(u.phoneNumber).trim()];
-            }
-            return [];
-          }),
-          ...excelPhones,
-        ];
+        body.recipients = recipients;
       }
 
-      const effectiveRecipientCount = useAllUsers
-        ? allUsersCount
+      const effectiveRecipientCount = useAllUsers || selectedPlatform === 'gise'
+        ? totalUsers
         : (body.recipients?.length ?? 0);
 
       const limitNum = schedulingExtraOpen
@@ -454,6 +474,7 @@ export default function SmsPage() {
             lines.push(`Son gönderim: ${lastDate.toLocaleString('tr-TR')}`);
           }
         }
+        giseAudience.reset();
         setCurrentStep(1);
         setSelectedCampaigns([]);
         setSelectedUsers([]);
@@ -585,7 +606,7 @@ export default function SmsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
                 <button
                   type="button"
-                  onClick={() => setSelectedPlatform('gise')}
+                  onClick={() => choosePlatform('gise')}
                   className={`relative p-8 rounded-2xl border-2 transition-all flex items-center justify-center ${
                     selectedPlatform === 'gise'
                       ? 'border-[#a02073] bg-pink-50'
@@ -604,7 +625,7 @@ export default function SmsPage() {
 
                 <button
                   type="button"
-                  onClick={() => setSelectedPlatform('kupon')}
+                  onClick={() => choosePlatform('kupon')}
                   className={`relative p-8 rounded-2xl border-2 transition-all flex items-center justify-center ${
                     selectedPlatform === 'kupon'
                       ? 'border-[#2aa146] bg-green-50'
@@ -781,6 +802,12 @@ export default function SmsPage() {
                 </div>
 
                 {/* Orta: Mevcut Kampanyalar */}
+                {selectedPlatform === 'gise' ? (
+                  <GiseAudienceCatalogue audience={giseAudience} onSelect={(choice) => {
+                    clearAllUsers();
+                    void giseAudience.select(choice);
+                  }} />
+                ) : (
                 <div className="space-y-3 min-w-0">
                   <h3 className="text-sm font-medium text-gray-700 flex items-center gap-2 flex-wrap">
                     <span className="w-2 h-2 bg-gray-400 rounded-full" />
@@ -854,12 +881,14 @@ export default function SmsPage() {
                   </div>
                 </div>
 
+                )}
+
                 {/* Sağ: Seçilen Havuz */}
                 <div className="space-y-3 min-w-0">
                   <h3 className="text-sm font-medium text-gray-700 flex items-center gap-2 flex-wrap">
                     <span className="w-2 h-2 bg-green-500 rounded-full" />
                     Seçilen Havuz
-                    {(useAllUsers || selectedCampaigns.length > 0 || selectedUsers.length > 0 || excelPhones.length > 0) && (
+                    {(useAllUsers || hasGiseAudience || selectedCampaigns.length > 0 || selectedUsers.length > 0 || excelPhones.length > 0) && (
                       <>
                         <span className="text-xs text-green-600 font-semibold">
                           {totalUsers.toLocaleString()} kullanıcı
@@ -870,6 +899,7 @@ export default function SmsPage() {
                             setSelectedCampaigns([]);
                             setSelectedUsers([]);
                             setCampaignUsers({});
+                            giseAudience.reset();
                             setExcelPhones([]);
                             setExcelFileName('');
                             clearAllUsers();
@@ -891,7 +921,7 @@ export default function SmsPage() {
                       draggedCampaign ? 'border-green-400 bg-green-100' : 'border-green-200'
                     }`}
                   >
-                    {!useAllUsers && selectedCampaigns.length === 0 && selectedUsers.length === 0 && excelPhones.length === 0 ? (
+                    {!useAllUsers && !hasGiseAudience && selectedCampaigns.length === 0 && selectedUsers.length === 0 && excelPhones.length === 0 ? (
                       <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-green-600">
                         <svg className="w-12 h-12 mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -963,6 +993,7 @@ export default function SmsPage() {
                             ))}
                           </div>
                         )}
+                        {selectedPlatform === 'gise' && <GiseAudienceSelections audience={giseAudience} />}
                         {selectedCampaigns.map((campaign) => (
                           <div
                             key={campaign.id}
@@ -1557,7 +1588,10 @@ export default function SmsPage() {
         <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
           <button
             type="button"
-            onClick={() => setCurrentStep(currentStep - 1)}
+            onClick={() => {
+              if (currentStep === 2) giseAudience.cancel();
+              setCurrentStep(currentStep - 1);
+            }}
             disabled={currentStep === 1}
             className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all ${
               currentStep === 1

@@ -1,5 +1,6 @@
 import { nanoid } from 'nanoid';
 import { GISE_BRAND } from './brandColors';
+import { PaletteBlockId } from './palette';
 import { BlockType, PresetId, TemplateBlock, TemplateDesign, TemplateSettings } from './types';
 
 export const defaultSettings: TemplateSettings = {
@@ -30,6 +31,7 @@ const createGalleryImages = (count: number) =>
     buttonTarget: '_blank' as const,
   }));
 
+export function createBlock<T extends BlockType>(type: T): Extract<TemplateBlock, { type: T }>;
 export function createBlock(type: BlockType): TemplateBlock {
   const id = `${type}-${nanoid(8)}`;
 
@@ -253,6 +255,61 @@ export function createBlock(type: BlockType): TemplateBlock {
         },
         style: { gap: '12px', padding: '12px 24px', stackOnMobile: false },
       };
+  }
+}
+
+export function createPaletteBlock(id: PaletteBlockId): TemplateBlock {
+  switch (id) {
+    case 'image-text':
+    case 'gallery-text': {
+      const row = createBlock('columns');
+      const text = createBlock('text');
+      text.style.align = 'left';
+      row.content.right = [text];
+      row.style = { ...row.style, gap: '8px', padding: '8px 0', leftWidth: id === 'image-text' ? 40 : 50 };
+
+      if (id === 'image-text') {
+        const image = createBlock('image');
+        image.style.padding = '8px 0';
+        row.content.left = [image];
+      } else {
+        const gallery = createBlock('gallery');
+        gallery.content.images = createGalleryImages(2);
+        gallery.content.showButtons = false;
+        gallery.style = { ...gallery.style, columns: 2, gap: '8px', padding: '8px 0' };
+        row.content.left = [gallery];
+      }
+      return row;
+    }
+    case 'event-details': {
+      const text = createBlock('text');
+      const runs = [
+        { text: 'Tarih', bold: true }, { text: ' · Etkinlik tarihi\n' },
+        { text: 'Saat', bold: true }, { text: ' · Başlangıç saati\n' },
+        { text: 'Mekân', bold: true }, { text: ' · Etkinlik mekânı' },
+      ];
+      return {
+        ...text,
+        content: { html: runs.map((run) => run.text).join(''), runs },
+        style: { ...text.style, align: 'left', blockBg: GISE_BRAND.primaryLight },
+      };
+    }
+    case 'ticket-card': {
+      const product = createBlock('product');
+      return {
+        ...product,
+        content: {
+          ...product.content,
+          title: 'Etkinlik Adı',
+          description: '',
+          price: '',
+          buttonText: 'Bilet Satın Al',
+          buttonUrl: '',
+        },
+      };
+    }
+    default:
+      return createBlock(id);
   }
 }
 

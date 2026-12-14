@@ -5,6 +5,7 @@ import { DragEvent, useRef, useState } from 'react';
 import { ImageBlock as ImageBlockType } from '../types';
 import { useTemplate2Store } from '../store';
 import { useImageUpload } from '../ImageUploadContext';
+import EventFeedSearch from '../EventFeedSearch';
 import BlockFrame from './BlockFrame';
 
 export default function ImageBlock({ block }: { block: ImageBlockType }) {
@@ -121,6 +122,7 @@ export default function ImageBlock({ block }: { block: ImageBlockType }) {
           ) : null}
         </div>
         {error ? <p className="mt-2 text-center text-xs text-red-500">{error}</p> : null}
+        <EventFeedSearch block={block} className="mt-3 text-left" />
         <input
           ref={inputRef}
           type="file"

@@ -1,6 +1,8 @@
 'use client';
 
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ColumnsBlock as ColumnsBlockType, TemplateBlock } from '../types';
+import { useTemplate2Store } from '../store';
 import BlockFrame from './BlockFrame';
 import HeadingBlock from './HeadingBlock';
 import TextBlock from './TextBlock';
@@ -47,18 +49,27 @@ function renderNested(block: TemplateBlock) {
 }
 
 export default function ColumnsBlock({ block }: { block: ColumnsBlockType }) {
+  const device = useTemplate2Store((state) => state.deviceMode);
+  const leftWidth = block.style.leftWidth ?? 50;
   return (
-    <BlockFrame id={block.id} label="2 Kolon" backgroundColor={block.style.blockBg}>
+    <BlockFrame id={block.id} label="İki Sütun" backgroundColor={block.style.blockBg}>
       <div
-        className="grid grid-cols-2 gap-3"
-        style={{ gap: block.style.gap, padding: block.style.padding }}
+        className="grid gap-3"
+        style={{
+          gap: block.style.gap,
+          padding: block.style.padding,
+          gridTemplateColumns: device === 'mobile'
+            ? 'minmax(0, 1fr)'
+            : `minmax(0, ${leftWidth}fr) minmax(0, ${100 - leftWidth}fr)`,
+        }}
       >
-        <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-2">
-          {block.content.left.map(renderNested)}
-        </div>
-        <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 p-2">
-          {block.content.right.map(renderNested)}
-        </div>
+        {[block.content.left, block.content.right].map((children, index) => (
+          <div key={index} className="min-w-0 rounded-xl border border-dashed border-gray-200 bg-gray-50 p-1 sm:p-2">
+            <SortableContext items={children.map((child) => child.id)} strategy={verticalListSortingStrategy}>
+              {children.map(renderNested)}
+            </SortableContext>
+          </div>
+        ))}
       </div>
     </BlockFrame>
   );

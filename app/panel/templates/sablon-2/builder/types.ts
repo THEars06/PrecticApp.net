@@ -1,9 +1,13 @@
+import type { PartnerFeedImage } from '@/lib/partnerFeedImages';
+
 export type TextAlign = 'left' | 'center' | 'right';
 export type LinkTarget = '_blank' | '_self';
 export type DeviceMode = 'desktop' | 'mobile';
 export type PresetId = 'blank' | 'newsletter' | 'campaign' | 'welcome' | 'discount' | 'announcement';
 export type GalleryColumns = 2 | 3 | 4 | 5;
 export type MobileGalleryColumns = 1 | 2 | 3;
+export const columnWidths = [33, 40, 50, 60, 67] as const;
+export type ColumnWidth = (typeof columnWidths)[number];
 
 export type TemplateMeta = {
   name: string;
@@ -30,15 +34,22 @@ export type HeadingBlock = BaseBlock & {
   style: { color: string; align: TextAlign; fontSize: string; padding: string; blockBg?: string };
 };
 
+export type TextRun = {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+};
+
 export type TextBlock = BaseBlock & {
   type: 'text';
-  content: { html: string };
+  content: { html: string; runs?: TextRun[] };
   style: { color: string; fontSize: string; lineHeight: string; align: TextAlign; padding: string; blockBg?: string };
 };
 
 export type ImageBlock = BaseBlock & {
   type: 'image';
-  content: { src: string; alt: string; caption?: string; link?: string; linkTarget?: LinkTarget };
+  content: { src: string; alt: string; caption?: string; link?: string; linkTarget?: LinkTarget; partnerImages?: PartnerFeedImage[] };
   style: {
     width: string;
     align: TextAlign;
@@ -55,6 +66,7 @@ export type GalleryImage = {
   id: string;
   src: string;
   alt: string;
+  partnerImages?: PartnerFeedImage[];
   width?: string;
   caption?: string;
   link?: string;
@@ -97,7 +109,7 @@ export type GalleryBlock = BaseBlock & {
 
 export type HeroBlock = BaseBlock & {
   type: 'hero';
-  content: { image?: string; title: string; subtitle?: string; buttonText?: string; buttonUrl?: string };
+  content: { image?: string; title: string; subtitle?: string; buttonText?: string; buttonUrl?: string; partnerImages?: PartnerFeedImage[] };
   style: {
     bgColor: string;
     textColor: string;
@@ -156,6 +168,7 @@ export type ProductBlock = BaseBlock & {
   type: 'product';
   content: {
     image?: string;
+    partnerImages?: PartnerFeedImage[];
     title: string;
     description?: string;
     price?: string;
@@ -219,7 +232,7 @@ export type SpacerBlock = BaseBlock & {
 export type ColumnsBlock = BaseBlock & {
   type: 'columns';
   content: { left: TemplateBlock[]; right: TemplateBlock[] };
-  style: { gap: string; padding: string; stackOnMobile: boolean; blockBg?: string };
+  style: { gap: string; padding: string; stackOnMobile: boolean; leftWidth?: ColumnWidth; blockBg?: string };
 };
 
 export type TemplateBlock =

@@ -1,6 +1,11 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import Link from 'next/link';
+import {
+  fetchBoundTemplateIds,
+  type TemplateListTab,
+} from '@/lib/transactionalTemplateIds';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3005';
 const SMS_MAX_CHARS = 480;
@@ -37,6 +42,8 @@ function personalizePreview(text: string) {
 
 export default function SmsTemplatesPage() {
   const [templates, setTemplates] = useState<SmsTemplate[]>([]);
+  const [autoIds, setAutoIds] = useState<Set<string>>(() => new Set());
+  const [listTab, setListTab] = useState<TemplateListTab>('marketing');
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SmsTemplate | null>(null);
@@ -51,10 +58,14 @@ export default function SmsTemplatesPage() {
     setLoading(true);
     try {
       const token = localStorage.getItem('accessToken');
-      const res = await fetch(`${API_URL}/sms/templates/all`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const [res, bound] = await Promise.all([
+        fetch(`${API_URL}/sms/templates/all`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        fetchBoundTemplateIds(API_URL, token),
+      ]);
       if (res.ok) setTemplates(await res.json());
+      setAutoIds(bound.sms);
     } catch (e) {
       console.error(e);
     } finally {
@@ -65,6 +76,16 @@ export default function SmsTemplatesPage() {
   useEffect(() => {
     fetchTemplates();
   }, []);
+
+  const filteredTemplates = useMemo(() => {
+    if (listTab === 'otomatik') {
+      return templates.filter((t) => autoIds.has(t.id));
+    }
+    return templates.filter((t) => !autoIds.has(t.id));
+  }, [templates, autoIds, listTab]);
+
+  const marketingCount = templates.filter((t) => !autoIds.has(t.id)).length;
+  const otomatikCount = templates.filter((t) => autoIds.has(t.id)).length;
 
   const openCreate = () => {
     setEditing(null);
@@ -164,25 +185,66 @@ export default function SmsTemplatesPage() {
             Düz metin şablonları — {'{{fullName}}'}, {'{{email}}'} vb.
           </p>
         </div>
+        {listTab === 'marketing' ? (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="px-4 py-2.5 text-sm font-medium rounded-xl bg-[#2b2973] text-white"
+          >
+            Yeni Şablon
+          </button>
+        ) : (
+          <Link
+            href="/panel/otomatik-bildirimler"
+            className="px-4 py-2.5 text-sm font-medium rounded-xl border border-gray-200 text-gray-800 hover:bg-gray-50"
+          >
+            Otomatik Bildirimler
+          </Link>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          onClick={openCreate}
-          className="px-4 py-2.5 text-sm font-medium rounded-xl bg-[#2b2973] text-white"
+          onClick={() => setListTab('marketing')}
+          className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+            listTab === 'marketing'
+              ? 'bg-[#2b2973] text-white'
+              : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+          }`}
         >
-          Yeni Şablon
+          Marketing ({marketingCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setListTab('otomatik')}
+          className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+            listTab === 'otomatik'
+              ? 'bg-[#2b2973] text-white'
+              : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+          }`}
+        >
+          Otomatik ({otomatikCount})
         </button>
       </div>
+      {listTab === 'otomatik' ? (
+        <p className="text-xs text-gray-500 -mt-2">
+          Gişe iade, iptal, erteleme ve davetiye bildirimlerine bağlı SMS şablonları.
+        </p>
+      ) : null}
 
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden text-black">
         {loading ? (
           <div className="py-16 text-center text-gray-500 text-sm">Yükleniyor...</div>
-        ) : templates.length === 0 ? (
+        ) : filteredTemplates.length === 0 ? (
           <div className="py-16 text-center text-gray-500 text-sm">
-            Henüz şablon yok
+            {listTab === 'otomatik'
+              ? 'Otomatik şablon yok — Otomatik Bildirimler’den bağlayın.'
+              : 'Henüz marketing şablon yok'}
           </div>
         ) : (
           <div className="divide-y divide-gray-100">
-            {templates.map((t) => (
+            {filteredTemplates.map((t) => (
               <div
                 key={t.id}
                 className="p-4 flex flex-col sm:flex-row sm:items-start gap-3 justify-between"
@@ -190,6 +252,11 @@ export default function SmsTemplatesPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="font-semibold !text-black" style={{ color: '#000' }}>{t.name}</p>
+                    {autoIds.has(t.id) ? (
+                      <span className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-semibold">
+                        Otomatik
+                      </span>
+                    ) : null}
                     {!t.isActive && (
                       <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
                         Pasif

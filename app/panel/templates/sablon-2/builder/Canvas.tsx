@@ -57,13 +57,13 @@ export default function Canvas() {
   const isMobile = deviceMode === 'mobile';
 
   return (
-    <div className={`h-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain bg-slate-100 ${isMobile ? 'p-2 pb-24' : 'p-6 pb-36'}`}>
+    <div className={`h-full min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain bg-slate-100 ${isMobile ? 'p-1 pb-16' : 'p-2 pb-24 xl:p-6 xl:pb-36'}`}>
       <div
         ref={setNodeRef}
         onClick={() => selectBlock(null)}
         className={`mx-auto rounded-3xl shadow-sm transition-all ${
           isOver ? 'ring-4 ring-emerald-200' : ''
-        } ${isMobile ? 'min-h-[720px] p-2 pb-24' : 'min-h-[1080px] p-4 pb-36'}`}
+        } ${isMobile ? 'p-0.5' : 'p-2 xl:min-h-[1080px] xl:p-4 xl:pb-36'}`}
         style={{
           width: `${design.settings.contentWidth}px`,
           maxWidth: '100%',
@@ -74,7 +74,7 @@ export default function Canvas() {
         }}
       >
         <div
-          className="mx-auto min-h-[900px] rounded-2xl shadow-xl"
+          className={`mx-auto min-h-80 rounded-2xl shadow-xl ${isMobile ? '' : 'xl:min-h-[900px]'}`}
           style={{
             backgroundColor: design.settings.contentBgColor,
             fontFamily: design.settings.fontFamily,
@@ -82,13 +82,13 @@ export default function Canvas() {
         >
           {design.blocks.length ? (
             <SortableContext items={design.blocks.map((block) => block.id)} strategy={verticalListSortingStrategy}>
-              <div className="space-y-1 p-4 pb-28">{design.blocks.map((block) => <div key={block.id}>{renderBlock(block)}</div>)}</div>
+              <div className={`space-y-1 ${isMobile ? 'p-2' : 'p-3 xl:p-4 xl:pb-28'}`}>{design.blocks.map((block) => <div key={block.id}>{renderBlock(block)}</div>)}</div>
             </SortableContext>
           ) : (
-            <div className="flex min-h-[900px] items-center justify-center p-10 text-center">
+            <div className={`flex min-h-80 items-center justify-center p-6 text-center ${isMobile ? '' : 'xl:min-h-[900px] xl:p-10'}`}>
               <div>
-                <div className="text-lg font-bold text-gray-900">Blok sürükleyerek başlayın</div>
-                <p className="mt-2 text-sm text-gray-500">Sol panelden metin, görsel, hero veya buton ekleyin.</p>
+                <div className="text-lg font-bold text-gray-900">Tasarımınız henüz boş</div>
+                <p className="mt-2 text-sm text-gray-500">Bloklar bölümünden içerik ekleyebilirsiniz.</p>
               </div>
             </div>
           )}
