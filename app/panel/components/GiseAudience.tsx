@@ -2,19 +2,38 @@
 
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 
-type AudienceType = 'event' | 'venue' | 'organisation';
+type AudienceType = 'event' | 'venue' | 'organisation' | 'city' | 'category';
 type Channel = 'email' | 'sms';
 type Target = { id: string; name: string };
 type Choice = Target & { type: AudienceType };
 type Selection = Choice & { contacts: string[] };
 type Recipient = { email?: string; phoneNumber?: string };
 type Page<T> = { items: T[]; nextCursor: string | null };
+type AudienceLoad = {
+  choice: Choice;
+  recipients: Set<string>;
+  cursor: string | null;
+};
+
+class AudienceRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3005';
 const TARGET_TYPES: { type: AudienceType; label: string }[] = [
   { type: 'event', label: 'Etkinlikler' },
   { type: 'venue', label: 'Mekânlar' },
   { type: 'organisation', label: 'Organizasyonlar' },
+  { type: 'city', label: 'Şehirler' },
+  { type: 'category', label: 'Kategoriler' },
 ];
 
 const choiceKey = (choice: Choice) => choice.type + ':' + choice.id;
@@ -36,19 +55,21 @@ async function readPage<T>(
       },
     );
   } catch {
-    throw new Error('Gişe bağlantısı kurulamadı. Lütfen tekrar deneyiniz.');
+    throw new AudienceRequestError(
+      'Gişe bağlantısı kurulamadı. Lütfen tekrar deneyiniz.',
+      0,
+    );
   }
   if (!response.ok) {
     const messages: Record<number, string> = {
       401: 'Oturum süreniz doldu. Lütfen yeniden giriş yapınız.',
       403: 'Gişe hedef kitlelerine erişim yetkiniz bulunmuyor.',
-      409: 'Alıcı listesinin süresi doldu. Lütfen tekrar deneyiniz.',
-      422: 'Bu hedef yük sınırını aşıyor. Lütfen daha dar bir hedef seçiniz.',
       429: 'Gişe şu anda başka bir sorgu işliyor veya istek sınırına ulaşıldı. Lütfen tekrar deneyiniz.',
     };
-    throw new Error(
+    throw new AudienceRequestError(
       messages[response.status] ||
         'Gişe verileri yüklenemedi. Lütfen tekrar deneyiniz.',
+      response.status,
     );
   }
   try {
@@ -61,8 +82,9 @@ async function readPage<T>(
 export function useGiseAudience(channel: Channel) {
   const [selections, setSelections] = useState<Selection[]>([]);
   const [pending, setPending] = useState<Choice | null>(null);
+  const [loadedCount, setLoadedCount] = useState(0);
   const [failure, setFailure] = useState<{
-    choice: Choice;
+    load: AudienceLoad;
     message: string;
   } | null>(null);
   const request = useRef<{ key: string; controller: AbortController } | null>(
@@ -82,11 +104,19 @@ export function useGiseAudience(channel: Channel) {
     request.current = null;
     dragged.current = null;
     setPending(null);
+    setLoadedCount(0);
     setFailure(null);
     setSelections([]);
   }
 
-  async function select(choice: Choice) {
+  async function select(
+    choice: Choice,
+    load: AudienceLoad = {
+      choice,
+      recipients: new Set(),
+      cursor: null,
+    },
+  ) {
     const key = choiceKey(choice);
     if (
       request.current?.key === key ||
@@ -97,39 +127,59 @@ export function useGiseAudience(channel: Channel) {
     const controller = new AbortController();
     request.current = { controller, key };
     setPending(choice);
+    setLoadedCount(load.recipients.size);
     setFailure(null);
 
     try {
-      const recipients = new Set<string>();
       const params = new URLSearchParams({
         type: choice.type,
         id: choice.id,
         channel,
       });
-      let cursor: string | null = null;
-      do {
-        if (cursor) params.set('cursor', cursor);
-        const page = await readPage<Recipient>(
-          'recipients',
-          params,
-          controller.signal,
-        );
+      let consecutiveFailures = 0;
+      while (!controller.signal.aborted) {
+        if (load.cursor) params.set('cursor', load.cursor);
+        let page: Page<Recipient>;
+        try {
+          page = await readPage<Recipient>(
+            'recipients',
+            params,
+            controller.signal,
+          );
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          if (
+            !(error instanceof AudienceRequestError) ||
+            ![0, 429, 502, 503, 504].includes(error.status) ||
+            consecutiveFailures >= 4
+          )
+            throw error;
+          await pause(750 * 2 ** consecutiveFailures);
+          consecutiveFailures += 1;
+          continue;
+        }
         if (controller.signal.aborted) return;
+        consecutiveFailures = 0;
         for (const recipient of page.items) {
           const value =
             channel === 'email' ? recipient.email : recipient.phoneNumber;
-          if (value) recipients.add(value);
+          if (value) load.recipients.add(value);
         }
-        cursor = page.nextCursor;
-      } while (cursor);
-      setSelections((items) => [
-        ...items,
-        { ...choice, contacts: [...recipients] },
-      ]);
+        setLoadedCount(load.recipients.size);
+        if (!page.nextCursor) {
+          setSelections((items) => [
+            ...items,
+            { ...choice, contacts: [...load.recipients] },
+          ]);
+          return;
+        }
+        load.cursor = page.nextCursor;
+        await pause(375);
+      }
     } catch (error) {
       if (!controller.signal.aborted) {
         setFailure({
-          choice,
+          load,
           message:
             error instanceof Error ? error.message : 'Alıcılar yüklenemedi.',
         });
@@ -146,6 +196,7 @@ export function useGiseAudience(channel: Channel) {
     contacts,
     selections,
     pending,
+    loadedCount,
     failure,
     reset,
     select,
@@ -155,6 +206,9 @@ export function useGiseAudience(channel: Channel) {
         items.filter((item) => choiceKey(item) !== choiceKey(choice)),
       ),
     dismiss: () => setFailure(null),
+    retry: () => {
+      if (failure) void select(failure.load.choice, failure.load);
+    },
     cancel: () => {
       request.current?.controller.abort();
       request.current = null;
@@ -372,6 +426,10 @@ export function GiseAudienceSelections({ audience }: { audience: Audience }) {
         <div className="flex items-center justify-between gap-2 text-sm text-gray-700">
           <span role="status">
             {audience.pending.name} alıcıları yükleniyor.
+            {audience.loadedCount > 0 &&
+              ' ' +
+                audience.loadedCount.toLocaleString('tr-TR') +
+                ' alıcı bulundu.'}
           </span>
           <button
             type="button"
@@ -385,15 +443,12 @@ export function GiseAudienceSelections({ audience }: { audience: Audience }) {
       {audience.failure && (
         <div role="alert" className="space-y-1 text-sm text-red-700">
           <p>
-            {audience.failure.choice.name} · {audience.failure.message}
+            {audience.failure.load.choice.name} · {audience.failure.message}
           </p>
           <button
             type="button"
             className="mr-3 underline"
-            onClick={() => {
-              if (audience.failure)
-                void audience.select(audience.failure.choice);
-            }}
+            onClick={audience.retry}
           >
             Yeniden dene
           </button>
