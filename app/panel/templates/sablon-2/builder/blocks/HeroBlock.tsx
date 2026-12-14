@@ -7,6 +7,7 @@ import { useTemplate2Store } from '../store';
 import { useImageUpload } from '../ImageUploadContext';
 import { mobileButtonFont, mobileButtonPadding } from '../mobileButtonScale';
 import { GISE_BRAND } from '../brandColors';
+import EventFeedSearch from '../EventFeedSearch';
 import BlockFrame from './BlockFrame';
 
 export default function HeroBlock({ block }: { block: HeroBlockType }) {
@@ -136,6 +137,9 @@ export default function HeroBlock({ block }: { block: HeroBlockType }) {
               {block.content.buttonText}
             </span>
           ) : null}
+        </div>
+        <div className="border-t border-black/5 bg-white/70 px-4 py-3">
+          <EventFeedSearch block={block} />
         </div>
         <input
           ref={inputRef}

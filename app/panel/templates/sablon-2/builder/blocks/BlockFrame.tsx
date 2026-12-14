@@ -37,10 +37,10 @@ export default function BlockFrame({ id, label, children, backgroundColor }: Pro
         backgroundColor: backgroundColor || undefined,
       }}
     >
-      <div className="absolute -top-3 left-3 z-10 hidden items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-gray-600 shadow-sm group-hover:flex">
+      <div className={`z-10 items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-semibold text-gray-600 shadow-sm max-xl:m-1 max-xl:w-fit xl:absolute xl:-top-3 xl:left-3 xl:hidden xl:group-hover:flex ${selected ? 'flex' : 'hidden'}`}>
         <button
           type="button"
-          className="cursor-grab rounded px-1 text-gray-500 hover:bg-gray-100"
+          className="hidden cursor-grab rounded px-1 text-gray-500 hover:bg-gray-100 xl:block"
           title="Taşı"
           {...attributes}
           {...listeners}

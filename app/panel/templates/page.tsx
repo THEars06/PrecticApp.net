@@ -1,8 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import {
+  fetchBoundTemplateIds,
+  type TemplateListTab,
+} from '@/lib/transactionalTemplateIds';
 
 type Template = {
   id: string;
@@ -23,8 +26,9 @@ const editHref = (template: Template) =>
   isTemplate2(template) ? `/panel/templates/sablon-2/${template.id}` : `/panel/templates/${template.id}`;
 
 export default function TemplatesPage() {
-  const router = useRouter();
   const [templates, setTemplates] = useState<Template[]>([]);
+  const [autoIds, setAutoIds] = useState<Set<string>>(() => new Set());
+  const [listTab, setListTab] = useState<TemplateListTab>('marketing');
   const [loading, setLoading] = useState(true);
   const [deleteModal, setDeleteModal] = useState<string | null>(null);
 
@@ -32,29 +36,23 @@ export default function TemplatesPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [renaming, setRenaming] = useState(false);
-  
-  // Kod ile oluştur modal state'leri
-  const [codeModal, setCodeModal] = useState(false);
-  const [codeName, setCodeName] = useState('');
-  const [codeDescription, setCodeDescription] = useState('');
-  const [codeSubject, setCodeSubject] = useState('');
-  const [htmlCode, setHtmlCode] = useState('');
-  const [showPreview, setShowPreview] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   const fetchTemplates = async () => {
     try {
       const token = localStorage.getItem('accessToken');
-      const response = await fetch(`${API_URL}/templates`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
-      });
+      const [response, bound] = await Promise.all([
+        fetch(`${API_URL}/templates`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }),
+        fetchBoundTemplateIds(API_URL, token),
+      ]);
       if (response.ok) {
-        
         const data = await response.json();
         setTemplates(data);
       }
+      setAutoIds(bound.mail);
     } catch (error) {
       console.error('Şablonlar yüklenirken hata:', error);
     } finally {
@@ -65,6 +63,16 @@ export default function TemplatesPage() {
   useEffect(() => {
     fetchTemplates();
   }, []);
+
+  const filteredTemplates = useMemo(() => {
+    if (listTab === 'otomatik') {
+      return templates.filter((t) => autoIds.has(t.id));
+    }
+    return templates.filter((t) => !autoIds.has(t.id));
+  }, [templates, autoIds, listTab]);
+
+  const marketingCount = templates.filter((t) => !autoIds.has(t.id)).length;
+  const otomatikCount = templates.filter((t) => autoIds.has(t.id)).length;
 
   const handleDelete = async (id: string) => {
     try {
@@ -82,60 +90,6 @@ export default function TemplatesPage() {
     } catch (error) {
       console.error('Şablon silinirken hata:', error);
     }
-  };
-
-  // Kod ile şablon oluştur
-  const handleCodeSubmit = async () => {
-    if (!codeName.trim() || !htmlCode.trim()) {
-      alert('Şablon adı ve HTML kodu zorunludur!');
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch(`${API_URL}/templates`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: codeName,
-          subject: codeSubject || null,
-          description: codeDescription || null,
-          htmlContent: htmlCode,
-          cssContent: null,
-          gjsData: null,
-        }),
-      });
-
-      if (response.ok) {
-        const newTemplate = await response.json();
-        setTemplates([newTemplate, ...templates]);
-        setCodeModal(false);
-        setCodeName('');
-        setCodeDescription('');
-        setHtmlCode('');
-        setShowPreview(false);
-      } else {
-        alert('Şablon kaydedilemedi!');
-      }
-    } catch (error) {
-      console.error('Şablon oluşturulurken hata:', error);
-      alert('Bir hata oluştu!');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const resetCodeModal = () => {
-    setCodeModal(false);
-    setCodeName('');
-    setCodeDescription('');
-    setCodeSubject('');
-    setHtmlCode('');
-    setShowPreview(false);
   };
 
   // İsim düzenlemeyi başlat
@@ -212,38 +166,61 @@ export default function TemplatesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Mail Şablonları</h1>
-          <p className="text-sm text-gray-500 mt-1">Mail şablonlarınızı oluşturun ve yönetin</p>
+          <p className="text-sm text-gray-500 mt-1">
+            Marketing kampanyaları ve Gişe otomatik bildirim şablonları
+          </p>
         </div>
         <div className="flex items-center gap-3">
-          <Link
-            href="/panel/templates/sablon-2/new"
-            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white text-sm font-medium rounded-xl hover:bg-emerald-700 transition-all"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5h16M4 12h16M4 19h10" />
-            </svg>
-            Şablon 2 Oluştur
-          </Link>
-          <button
-            onClick={() => setCodeModal(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white border-2 border-[#2b2973] text-[#2b2973] text-sm font-medium rounded-xl hover:bg-[#2b2973]/5 transition-all"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-            </svg>
-            Kod ile Oluştur
-          </button>
-          <Link
-            href="/panel/templates/new"
-            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-[#2b2973] to-[#4a3f9f] text-white text-sm font-medium rounded-xl hover:shadow-lg hover:shadow-purple-500/25 transition-all"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-            </svg>
-            Yeni Şablon
-          </Link>
+          {listTab === 'marketing' ? (
+            <Link
+              href="/panel/templates/sablon-2/new"
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#2b2973] to-[#4a3f9f] text-white text-sm font-semibold rounded-xl hover:shadow-lg hover:shadow-purple-500/25 transition-all"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              Yeni şablon oluştur
+            </Link>
+          ) : (
+            <Link
+              href="/panel/otomatik-bildirimler"
+              className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 text-gray-800 text-sm font-medium rounded-xl hover:bg-gray-50 transition-all"
+            >
+              Otomatik Bildirimler
+            </Link>
+          )}
         </div>
       </div>
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setListTab('marketing')}
+          className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+            listTab === 'marketing'
+              ? 'bg-[#2b2973] text-white'
+              : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+          }`}
+        >
+          Marketing ({marketingCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setListTab('otomatik')}
+          className={`rounded-xl px-4 py-2 text-sm font-semibold transition-colors ${
+            listTab === 'otomatik'
+              ? 'bg-[#2b2973] text-white'
+              : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+          }`}
+        >
+          Otomatik ({otomatikCount})
+        </button>
+      </div>
+      {listTab === 'otomatik' ? (
+        <p className="text-xs text-gray-500 -mt-3">
+          Gişe iade, iptal, erteleme bildirimlerine bağlı şablonlar. Bağlantı için Otomatik Bildirimler sayfasını kullanın.
+        </p>
+      ) : null}
 
       {/* Templates Grid */}
       {loading ? (
@@ -253,33 +230,42 @@ export default function TemplatesPage() {
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
           </svg>
         </div>
-      ) : templates.length === 0 ? (
+      ) : filteredTemplates.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
           <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
             </svg>
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Henüz şablon yok</h3>
-          <p className="text-gray-500 mb-6">İlk mail şablonunuzu oluşturmak için başlayın</p>
-          <div className="flex justify-center gap-3">
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            {listTab === 'otomatik' ? 'Otomatik şablon yok' : 'Henüz marketing şablon yok'}
+          </h3>
+          <p className="text-gray-500 mb-6">
+            {listTab === 'otomatik'
+              ? 'Otomatik Bildirimler sayfasından şablon bağlandığında burada görünür.'
+              : 'İlk mail şablonunuzu oluşturmak için başlayın'}
+          </p>
+          {listTab === 'marketing' ? (
+            <div className="flex justify-center gap-3">
+              <Link
+                href="/panel/templates/sablon-2/new"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#2b2973] to-[#4a3f9f] text-white text-sm font-semibold rounded-xl hover:shadow-lg hover:shadow-purple-500/25 transition-all"
+              >
+                Yeni şablon oluştur
+              </Link>
+            </div>
+          ) : (
             <Link
-              href="/panel/templates/sablon-2/new"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 transition-colors"
-            >
-              Şablon 2 Oluştur
-            </Link>
-            <Link
-              href="/panel/templates/new"
+              href="/panel/otomatik-bildirimler"
               className="inline-flex items-center gap-2 px-4 py-2 bg-[#2b2973] text-white text-sm font-medium rounded-lg hover:bg-[#1e1e5c] transition-colors"
             >
-              Eski Editör
+              Otomatik Bildirimler
             </Link>
-          </div>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {templates.map((template) => (
+          {filteredTemplates.map((template) => (
             <div key={template.id} className="bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all group">
               {/* Thumbnail / Preview - HTML önizleme */}
               <div className="h-40 bg-gradient-to-br from-gray-50 to-gray-100 relative overflow-hidden">
@@ -347,6 +333,11 @@ export default function TemplatesPage() {
                   ) : (
                     <h3 className="font-semibold text-gray-900 truncate flex-1 min-w-0">{template.name}</h3>
                   )}
+                  {autoIds.has(template.id) ? (
+                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                      Otomatik
+                    </span>
+                  ) : null}
                   {isTemplate2(template) ? (
                     <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
                       Şablon 2
@@ -422,216 +413,6 @@ export default function TemplatesPage() {
         </div>
       )}
 
-      {/* Kod ile Oluştur Modal */}
-      {codeModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-5 border-b border-gray-200 bg-gradient-to-r from-[#2b2973] to-[#4a3f9f]">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-                  </svg>
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-white">Kod ile Şablon Oluştur</h2>
-                  <p className="text-sm text-white/70">HTML ve CSS kodunuzu yapıştırın</p>
-                </div>
-              </div>
-              <button
-                onClick={resetCodeModal}
-                className="w-10 h-10 bg-white/10 hover:bg-white/20 rounded-xl flex items-center justify-center transition-colors"
-              >
-                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Modal Content */}
-            <div className="flex-1 overflow-hidden flex">
-              {/* Sol Taraf - Form ve Kod Alanları */}
-              <div className={`flex flex-col ${showPreview ? 'w-1/2' : 'w-full'} border-r border-gray-200`}>
-                {/* Şablon Bilgileri */}
-                <div className="p-5 border-b border-gray-100 bg-gray-50/50">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                        Şablon Adı <span className="text-red-500 text-black">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={codeName}
-                        onChange={(e) => setCodeName(e.target.value)}
-                        placeholder="Örn: Hoşgeldin Maili"
-                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2b2973]/20 focus:border-[#2b2973] text-black"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                        Mail Başlığı
-                      </label>
-                      <input
-                        type="text"
-                        value={codeSubject}
-                        onChange={(e) => setCodeSubject(e.target.value)}
-                        placeholder="Örn: Kampanya bildirimi"
-                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2b2973]/20 focus:border-[#2b2973] text-black"
-                      />
-                    </div>
-                    <div className="col-span-2">
-                      <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                        Mail Şablonu Açıklaması
-                      </label>
-                      <input
-                        type="text"
-                        value={codeDescription}
-                        onChange={(e) => setCodeDescription(e.target.value)}
-                        placeholder="Mail şablonunun açıklaması..."
-                        className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2b2973]/20 focus:border-[#2b2973] text-black"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Kod Alanı - Tek Alan (HTML + CSS birlikte) */}
-                <div className="flex-1 overflow-auto p-5">
-                  <div className="h-full flex flex-col">
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                        <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-lg flex items-center justify-center text-xs font-bold">
-                          &lt;/&gt;
-                        </span>
-                        HTML Kodu (CSS dahil) <span className="text-red-500">*</span>
-                      </label>
-                      <span className="text-xs text-gray-400">{htmlCode.length} karakter</span>
-                    </div>
-                    <textarea
-                      value={htmlCode}
-                      onChange={(e) => setHtmlCode(e.target.value)}
-                      placeholder={`<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 0;
-      padding: 20px;
-    }
-    .container {
-      max-width: 600px;
-      margin: 0 auto;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <!-- Mail içeriğiniz buraya -->
-    <h1>Merhaba!</h1>
-    <p>Bu bir mail şablonudur.</p>
-  </div>
-</body>
-</html>`}
-                      className="w-full flex-1 min-h-[400px] px-4 py-3 border border-gray-200 rounded-xl text-sm font-mono bg-gray-900 text-green-400 placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-[#2b2973]/20 focus:border-[#2b2973] resize-none"
-                      spellCheck={false}
-                    />
-                    <p className="text-xs text-gray-500 mt-2">
-                       CSS kodlarınızı &lt;style&gt; etiketi içinde HTML'e dahil edin
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Sağ Taraf - Önizleme */}
-              {showPreview && (
-                <div className="w-1/2 flex flex-col bg-gray-50">
-                  <div className="p-4 border-b border-gray-200 bg-white">
-                    <h3 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                      <svg className="w-4 h-4 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                      Canlı Önizleme
-                    </h3>
-                  </div>
-                  <div className="flex-1 overflow-auto p-4">
-                    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                      {htmlCode ? (
-                        <iframe
-                          srcDoc={htmlCode}
-                          className="w-full min-h-[500px] border-0"
-                          title="Önizleme"
-                          sandbox="allow-same-origin"
-                        />
-                      ) : (
-                        <div className="h-64 flex items-center justify-center text-gray-400">
-                          <div className="text-center">
-                            <svg className="w-12 h-12 mx-auto mb-2 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            <p className="text-sm">HTML kodu girin</p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="flex items-center justify-between p-5 border-t border-gray-200 bg-gray-50">
-              <button
-                onClick={() => setShowPreview(!showPreview)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                  showPreview 
-                    ? 'bg-green-100 text-green-700 hover:bg-green-200' 
-                    : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                }`}
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-                {showPreview ? 'Önizlemeyi Kapat' : 'Önizle'}
-              </button>
-
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={resetCodeModal}
-                  className="px-5 py-2.5 border border-gray-200 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-100 transition-colors"
-                >
-                  İptal
-                </button>
-                <button
-                  onClick={handleCodeSubmit}
-                  disabled={saving || !codeName.trim() || !htmlCode.trim()}
-                  className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-[#2b2973] to-[#4a3f9f] text-white text-sm font-medium rounded-xl hover:shadow-lg hover:shadow-purple-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {saving ? (
-                    <>
-                      <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                      </svg>
-                      Kaydediliyor...
-                    </>
-                  ) : (
-                    <>
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                      Şablonu Kaydet
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

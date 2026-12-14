@@ -6,7 +6,7 @@ import { ProductBlock as ProductBlockType } from '../types';
 import { useTemplate2Store } from '../store';
 import { useImageUpload } from '../ImageUploadContext';
 import { mobileButtonFont, mobileButtonPadding } from '../mobileButtonScale';
-import { GISE_BRAND } from '../brandColors';
+import EventFeedSearch from '../EventFeedSearch';
 import BlockFrame from './BlockFrame';
 
 export default function ProductBlock({ block }: { block: ProductBlockType }) {
@@ -142,6 +142,7 @@ export default function ProductBlock({ block }: { block: ProductBlockType }) {
           >
             {block.content.buttonText}
           </span>
+          <EventFeedSearch block={block} className="mt-3 text-left" />
           <input
             ref={inputRef}
             type="file"
