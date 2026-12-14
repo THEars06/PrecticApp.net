@@ -73,6 +73,8 @@ async function readPage<T>(
         'Gişe API servis yetkilendirmesini kabul etmedi. Sunucu bağlantı ayarlarının kontrol edilmesi gerekiyor.',
       'gise-audience-core-route':
         'Gişe API hedef kitle adresi bulunamadı. Sunucu sürümünün kontrol edilmesi gerekiyor.',
+      'gise-audience-index-not-ready':
+        'Gişe hedef kitle indeksleri henüz hazır değil. Alıcı listesi, indeks kurulumu tamamlandığında yüklenebilir.',
     };
     const serviceError = error?.code && serviceErrors[error.code];
     if (serviceError)
