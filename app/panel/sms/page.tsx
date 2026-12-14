@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -300,16 +300,18 @@ export default function SmsPage() {
     }),
     ...excelPhones,
   ];
-  const knownPhones = new Set(
+  const knownPhones = useMemo(() => new Set(
     [...selectedUsers.map((user) => user.phoneNumber ?? ''), ...excelPhones].map((value) => {
       let number = value.replace(/\D/g, '').replace(/^00/, '');
       if (/^0\d{10}$/.test(number)) number = '90' + number.slice(1);
       if (/^5\d{9}$/.test(number)) number = '90' + number;
       return number;
     }).filter((number) => /^\d{10,15}$/.test(number)),
+  ), [selectedUsers, excelPhones]);
+  const gisePhones = useMemo(
+    () => giseAudience.contacts.filter((phone) => !knownPhones.has(phone)),
+    [giseAudience.contacts, knownPhones],
   );
-  const gisePhones = giseAudience.contacts.filter((phone) => !knownPhones.has(phone));
-  const recipients = selectedPlatform === 'gise' ? [...explicitPhones, ...gisePhones] : explicitPhones;
   const totalUsers = useAllUsers
     ? allUsersCount
     : selectedPlatform === 'gise' ? knownPhones.size + gisePhones.length
@@ -406,7 +408,7 @@ export default function SmsPage() {
         body.audienceFilters = { isActive: true };
         if (selectedPlatform) body.audienceFilters.platform = selectedPlatform;
       } else {
-        body.recipients = recipients;
+        body.recipients = selectedPlatform === 'gise' ? [...explicitPhones, ...gisePhones] : explicitPhones;
       }
 
       const effectiveRecipientCount = useAllUsers || selectedPlatform === 'gise'

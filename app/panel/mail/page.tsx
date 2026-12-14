@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import ExcelImportButton from '../components/ExcelImportButton';
@@ -320,10 +320,16 @@ export default function MailPage() {
     (u) => !selectedEmails.includes(u.email.toLowerCase())
   );
   // useAllUsers aktif ise backend tum kullanicilari ceker — sayim olarak goster
-  const explicitEmails = [...selectedUsers.map((user) => user.email), ...excelEmails];
-  const recipients = selectedPlatform === 'gise'
-    ? [...new Set([...explicitEmails, ...giseAudience.contacts].map((email) => email.trim().toLowerCase()).filter(Boolean))]
-    : explicitEmails;
+  const recipients = useMemo(() => {
+    const explicitEmails = [...selectedUsers.map((user) => user.email), ...excelEmails];
+    if (selectedPlatform !== 'gise') return explicitEmails;
+    const all = new Set(giseAudience.contacts);
+    for (const email of explicitEmails) {
+      const normalized = email.trim().toLowerCase();
+      if (normalized) all.add(normalized);
+    }
+    return [...all];
+  }, [selectedPlatform, selectedUsers, excelEmails, giseAudience.contacts]);
   const totalUsers = useAllUsers
     ? allUsersCount
     : selectedPlatform === 'gise' ? recipients.length
