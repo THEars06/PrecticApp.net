@@ -19,6 +19,7 @@ class AudienceRequestError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly retryable = true,
   ) {
     super(message);
   }
@@ -61,9 +62,36 @@ async function readPage<T>(
     );
   }
   if (!response.ok) {
+    const error = (await response.json().catch(() => null)) as {
+      code?: string;
+      message?: string;
+    } | null;
+    const serviceErrors: Record<string, string> = {
+      'gise-audience-config':
+        'PUS üzerinde Gişe bağlantısı yapılandırılmamış veya adres geçersiz.',
+      'gise-audience-credentials':
+        'Gişe API servis yetkilendirmesini kabul etmedi. Sunucu bağlantı ayarlarının kontrol edilmesi gerekiyor.',
+      'gise-audience-core-route':
+        'Gişe API hedef kitle adresi bulunamadı. Sunucu sürümünün kontrol edilmesi gerekiyor.',
+    };
+    const serviceError = error?.code && serviceErrors[error.code];
+    if (serviceError)
+      throw new AudienceRequestError(serviceError, response.status, false);
+    if (
+      response.status === 400 &&
+      error?.message === 'Hedef türü geçersiz.' &&
+      ['city', 'category'].includes(params.get('type') ?? '')
+    ) {
+      throw new AudienceRequestError(
+        'Gişe API sürümü şehir ve kategori hedeflerini desteklemiyor.',
+        400,
+        false,
+      );
+    }
     const messages: Record<number, string> = {
       401: 'Oturum süreniz doldu. Lütfen yeniden giriş yapınız.',
       403: 'Gişe hedef kitlelerine erişim yetkiniz bulunmuyor.',
+      404: 'PUS hedef kitle adresi bulunamadı. Sunucu sürümünün kontrol edilmesi gerekiyor.',
       429: 'Gişe şu anda başka bir sorgu işliyor veya istek sınırına ulaşıldı. Lütfen tekrar deneyiniz.',
     };
     throw new AudienceRequestError(
@@ -73,7 +101,14 @@ async function readPage<T>(
     );
   }
   try {
-    return await response.json();
+    const page: Page<T> = await response.json();
+    if (
+      !Array.isArray(page?.items) ||
+      (page.nextCursor !== null && typeof page.nextCursor !== 'string')
+    ) {
+      throw new Error('Invalid audience page');
+    }
+    return page;
   } catch {
     throw new Error('Gişe yanıtı okunamadı. Lütfen tekrar deneyiniz.');
   }
@@ -150,6 +185,7 @@ export function useGiseAudience(channel: Channel) {
           if (controller.signal.aborted) return;
           if (
             !(error instanceof AudienceRequestError) ||
+            !error.retryable ||
             ![0, 429, 502, 503, 504].includes(error.status) ||
             consecutiveFailures >= 4
           )
@@ -252,9 +288,13 @@ export function GiseAudienceCatalogue({
             cursor ? [...previous, ...page.items] : page.items,
           );
           setNextCursor(page.nextCursor);
-        } catch {
+        } catch (error) {
           if (!controller.signal.aborted)
-            setError('Gişe kataloğu yüklenemedi. Lütfen tekrar deneyiniz.');
+            setError(
+              error instanceof Error
+                ? error.message
+                : 'Gişe kataloğu yüklenemedi. Lütfen tekrar deneyiniz.',
+            );
         } finally {
           if (!controller.signal.aborted) setLoading(false);
         }
