@@ -4,7 +4,13 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 
 type AudienceType = 'event' | 'venue' | 'organisation' | 'city' | 'category';
 type Channel = 'email' | 'sms';
-type Target = { id: string; name: string };
+type Target = {
+  id: string;
+  name: string;
+  startdate?: string | null;
+  enddate?: string | null;
+  venueName?: string | null;
+};
 type Choice = Target & { type: AudienceType };
 type Selection = Choice & { contacts: string[] };
 type Recipient = { email?: string; phoneNumber?: string };
@@ -32,12 +38,35 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3005';
 const TARGET_TYPES: { type: AudienceType; label: string }[] = [
   { type: 'event', label: 'Etkinlikler' },
   { type: 'venue', label: 'Mekânlar' },
-  { type: 'organisation', label: 'Organizasyonlar' },
+  { type: 'organisation', label: 'Organizatörler' },
   { type: 'city', label: 'Şehirler' },
   { type: 'category', label: 'Kategoriler' },
 ];
 
 const choiceKey = (choice: Choice) => choice.type + ':' + choice.id;
+
+const eventDateFormat = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: 'Europe/Athens',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function formatEventMoment(value?: string | null) {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : eventDateFormat.format(date);
+}
+
+function eventMeta(target: Target) {
+  const start = formatEventMoment(target.startdate);
+  const end = formatEventMoment(target.enddate);
+  const date =
+    start && end && start !== end ? start + ' – ' + end : start || end;
+  return [date, target.venueName?.trim()].filter(Boolean).join(' · ');
+}
 
 async function readPage<T>(
   resource: 'targets' | 'recipients',
@@ -328,19 +357,22 @@ export function GiseAudienceCatalogue({
   }
 
   return (
-    <div className="space-y-3 min-w-0">
-      <h3 className="text-sm font-medium text-gray-700">Mevcut Kampanyalar</h3>
-      <div className="flex flex-wrap gap-1">
+    <div className="flex h-full flex-col gap-3 min-w-0 lg:min-h-0">
+      <h3 className="min-h-[32px] text-sm font-medium text-gray-700 flex items-center gap-2">
+        <span className="w-2 h-2 bg-purple-500 rounded-full"></span>
+        Mevcut Kampanyalar
+      </h3>
+      <div className="flex flex-wrap gap-1.5">
         {TARGET_TYPES.map((target) => (
           <button
             key={target.type}
             type="button"
             aria-pressed={type === target.type}
             className={
-              'rounded-md px-2 py-1 text-xs ' +
+              'rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ' +
               (type === target.type
                 ? 'bg-purple-100 text-purple-800'
-                : 'bg-gray-100 text-gray-700')
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200')
             }
             onClick={() => {
               if (type !== target.type) {
@@ -353,20 +385,25 @@ export function GiseAudienceCatalogue({
           </button>
         ))}
       </div>
-      <input
-        type="search"
-        aria-label="Gişe hedefi ara"
-        placeholder="Hedef adı ile ara"
-        maxLength={100}
-        className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900"
-        value={search}
-        onChange={(event) => {
-          resetPage();
-          setSearch(event.target.value);
-        }}
-      />
+      <div className="relative">
+        <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input
+          type="search"
+          aria-label="Gişe hedefi ara"
+          placeholder="Hedef adı ile ara..."
+          maxLength={100}
+          className="w-full rounded-lg border border-gray-200 pl-10 pr-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
+          value={search}
+          onChange={(event) => {
+            resetPage();
+            setSearch(event.target.value);
+          }}
+        />
+      </div>
       <div
-        className="min-h-[260px] max-h-[260px] overflow-y-auto space-y-2 rounded-xl bg-gray-50 p-4"
+        className="flex-1 min-h-[220px] lg:min-h-0 max-h-[320px] lg:max-h-full overflow-y-auto space-y-2 rounded-xl bg-gray-50 p-3"
         aria-busy={loading}
       >
         {items.map((item) => {
@@ -377,6 +414,7 @@ export function GiseAudienceCatalogue({
           );
           const pending =
             audience.pending !== null && choiceKey(audience.pending) === key;
+          const meta = type === 'event' ? eventMeta(item) : '';
           return (
             <button
               type="button"
@@ -388,10 +426,17 @@ export function GiseAudienceCatalogue({
                 audience.dragged.current = null;
               }}
               onClick={() => onSelect(choice)}
-              className="flex w-full items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white p-3 text-left text-sm disabled:opacity-60"
+              className="flex w-full items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white p-3 text-left text-sm transition-all hover:border-purple-300 hover:shadow-sm disabled:opacity-60"
             >
-              <span className="truncate">{item.name}</span>
-              <span className="shrink-0 text-xs text-purple-700">
+              <span className="min-w-0">
+                <span className="block truncate font-medium text-gray-900">{item.name}</span>
+                {meta && (
+                  <span className="mt-0.5 block truncate text-xs text-gray-500">
+                    {meta}
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0 text-xs font-medium text-purple-700">
                 {selected ? 'Eklendi' : pending ? 'Yükleniyor' : 'Ekle'}
               </span>
             </button>
@@ -450,6 +495,9 @@ export function GiseAudienceSelections({ audience }: { audience: Audience }) {
             <p className="truncate text-sm font-medium text-gray-900">
               {item.name}
             </p>
+            {item.type === 'event' && eventMeta(item) && (
+              <p className="truncate text-xs text-gray-500">{eventMeta(item)}</p>
+            )}
             <p className="text-xs text-gray-500">
               {item.contacts.length.toLocaleString('tr-TR')} alıcı
             </p>

@@ -543,47 +543,127 @@ export default function MailPage() {
 
       {/* Progress Steps */}
       <div className="bg-white rounded-2xl border border-gray-100 p-6">
-        <div className="flex items-center justify-between mb-4">
-          {[
-            { step: 1, title: 'Platform', icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' },
-            { step: 2, title: 'Hedef Kitle', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
-            { step: 3, title: 'Şablon', icon: 'M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z' },
-            { step: 4, title: 'Gönderim', icon: 'M12 19l9 2-9-18-9 18 9-2zm0 0v-8' },
-          ].map((item, index) => (
-            <div key={item.step} className="flex items-center">
-              <div className="flex flex-col items-center">
-                <div
-                  className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
-                    currentStep === item.step
-                      ? 'bg-[#2b2973] text-white'
-                      : currentStep > item.step
-                      ? 'bg-green-100 text-green-600'
-                      : 'bg-gray-100 text-gray-400'
-                  }`}
-                >
-                  {currentStep > item.step ? (
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  ) : (
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={item.icon} />
-                    </svg>
+        <div className="sticky top-14 z-20 -mx-6 -mt-6 mb-6 px-6 py-4 bg-white/95 backdrop-blur-sm border-b border-gray-100 rounded-t-2xl flex items-center justify-between gap-3 flex-wrap">
+          <button
+            onClick={() => {
+              if (currentStep === 2) giseAudience.cancel();
+              setCurrentStep(currentStep - 1);
+            }}
+            disabled={currentStep === 1}
+            className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all ${
+              currentStep === 1
+                ? 'text-gray-300 cursor-not-allowed'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+            }`}
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            Geri
+          </button>
+
+          <div className="flex items-center justify-center flex-1 min-w-0">
+            {[
+              { step: 1, title: 'Platform', icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' },
+              { step: 2, title: 'Hedef Kitle', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
+              { step: 3, title: 'Şablon', icon: 'M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z' },
+              { step: 4, title: 'Gönderim', icon: 'M12 19l9 2-9-18-9 18 9-2zm0 0v-8' },
+            ].map((item, index) => {
+              const isCompleted = currentStep > item.step;
+              return (
+                <div key={item.step} className="flex items-center">
+                  <button
+                    type="button"
+                    disabled={!isCompleted}
+                    onClick={() => {
+                      if (!isCompleted) return;
+                      if (currentStep === 2 && item.step < 2) giseAudience.cancel();
+                      setCurrentStep(item.step);
+                    }}
+                    className={`flex flex-col items-center rounded-xl px-1.5 py-1 transition-all ${
+                      isCompleted
+                        ? 'cursor-pointer hover:bg-green-50/70'
+                        : 'cursor-default'
+                    }`}
+                  >
+                    <div
+                      className={`w-10 h-10 rounded-lg flex items-center justify-center transition-all ${
+                        currentStep === item.step
+                          ? 'bg-[#2b2973] text-white'
+                          : isCompleted
+                          ? 'bg-green-100 text-green-600'
+                          : 'bg-gray-100 text-gray-400'
+                      }`}
+                    >
+                      {isCompleted ? (
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
+                      ) : (
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d={item.icon} />
+                        </svg>
+                      )}
+                    </div>
+                    <span className={`text-xs mt-1.5 font-medium whitespace-nowrap ${
+                      currentStep === item.step ? 'text-[#2b2973]' : isCompleted ? 'text-gray-700' : 'text-gray-500'
+                    }`}>
+                      {item.title}
+                    </span>
+                  </button>
+                  {index < 3 && (
+                    <div className={`w-6 sm:w-10 lg:w-16 h-0.5 mx-1.5 sm:mx-2 rounded-full ${
+                      isCompleted ? 'bg-green-400' : 'bg-gray-200'
+                    }`} />
                   )}
                 </div>
-                <span className={`text-xs mt-2 font-medium ${
-                  currentStep === item.step ? 'text-[#2b2973]' : 'text-gray-500'
-                }`}>
-                  {item.title}
-                </span>
-              </div>
-              {index < 3 && (
-                <div className={`w-12 lg:w-20 h-0.5 mx-2 rounded-full ${
-                  currentStep > item.step ? 'bg-green-400' : 'bg-gray-200'
-                }`} />
+              );
+            })}
+          </div>
+
+          {currentStep < totalSteps ? (
+            <button
+              onClick={() => setCurrentStep(currentStep + 1)}
+              disabled={!canProceed()}
+              className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium rounded-xl transition-all ${
+                canProceed()
+                  ? 'bg-gradient-to-r from-[#2b2973] to-[#4a3f9f] text-white hover:shadow-lg hover:shadow-purple-500/25'
+                  : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+              }`}
+            >
+              İleri
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          ) : (
+            <button
+              onClick={handleSend}
+              disabled={!canProceed() || sending}
+              className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium rounded-xl transition-all ${
+                canProceed() && !sending
+                  ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:shadow-lg hover:shadow-green-500/25'
+                  : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+              }`}
+            >
+              {sending ? (
+                <>
+                  <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                  Gönderiliyor...
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                  </svg>
+                  Gönder
+                </>
               )}
-            </div>
-          ))}
+            </button>
+          )}
         </div>
 
         {/* Step Content */}
@@ -650,11 +730,7 @@ export default function MailPage() {
           {/* Step 2: Campaign/User Selection */}
           {currentStep === 2 && (
             <div className="space-y-4">
-              <div className="flex items-start justify-between gap-4 flex-wrap">
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900">Hedef Kitle Seçimi</h2>
-                  <p className="text-sm text-gray-500">Kampanyaları sürükleyip havuza bırakın veya Excel&apos;den e-posta aktarın</p>
-                </div>
+              <div className="flex items-center justify-end">
                 <ExcelImportButton
                   kind="email"
                   onImported={(values, _result, fileName) => {
@@ -676,11 +752,11 @@ export default function MailPage() {
                 />
               </div>
               
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch lg:h-[440px]">
                 {/* Sol: Kullanıcılar */}
-                <div className="space-y-3 min-w-0">
-                  <h3 className="text-sm font-medium text-gray-700 flex items-center gap-2 flex-wrap">
-                    <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
+                <div className="flex flex-col gap-3 min-w-0 lg:min-h-0 lg:h-full">
+                  <h3 className="min-h-[32px] text-sm font-medium text-gray-700 flex items-center gap-2 flex-wrap">
+                    <span className="w-2 h-2 bg-purple-500 rounded-full"></span>
                     Kullanıcılar
                     {loadingUsers && (
                       <span className="text-xs text-gray-400">Yükleniyor...</span>
@@ -691,7 +767,7 @@ export default function MailPage() {
                     {!useAllUsers ? (
                       <button
                         onClick={handleAddAll}
-                        className="ml-auto text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded-lg font-medium transition-colors"
+                        className="ml-auto text-xs bg-purple-600 hover:bg-purple-700 text-white px-3 py-1 rounded-lg font-medium transition-colors"
                       >
                         Tümünü Ekle
                       </button>
@@ -706,17 +782,17 @@ export default function MailPage() {
                   </h3>
 
                   {useAllUsers && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                        <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="bg-purple-50 border border-purple-200 rounded-xl p-3 flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
+                        <svg className="w-4 h-4 text-purple-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                         </svg>
                       </div>
                       <div className="flex-1 text-sm min-w-0">
-                        <p className="font-medium text-blue-900">
+                        <p className="font-medium text-purple-900">
                           Tüm aktif kullanıcılar seçili ({allUsersCount.toLocaleString('tr-TR')} kişi)
                         </p>
-                        <p className="text-xs text-blue-700">
+                        <p className="text-xs text-purple-700">
                           Listeyi browser&apos;a indirmiyoruz. Backend göndereceğin anda DB&apos;den çeker.
                         </p>
                       </div>
@@ -732,7 +808,7 @@ export default function MailPage() {
                       placeholder="Kullanıcı ara..."
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-gray-900"
+                      className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 text-gray-900"
                     />
                     {userSearch && (
                       <button
@@ -746,10 +822,10 @@ export default function MailPage() {
                     )}
                   </div>
 
-                  <div ref={userListRef} className="bg-blue-50 rounded-xl p-3 min-h-[260px] max-h-[260px] overflow-y-auto">
+                  <div ref={userListRef} className="flex-1 min-h-[260px] lg:min-h-0 max-h-[320px] lg:max-h-full bg-gray-50 rounded-xl p-3 overflow-y-auto">
                     {loadingUsers ? (
                       <div className="flex items-center justify-center py-8">
-                        <svg className="animate-spin h-6 w-6 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <svg className="animate-spin h-6 w-6 text-purple-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
@@ -759,33 +835,29 @@ export default function MailPage() {
                         {userSearch ? 'Aramanızla eşleşen kullanıcı bulunamadı' : 'Tüm kullanıcılar seçildi'}
                       </div>
                     ) : (
-                      <div className="flex flex-col gap-2">
+                      <div className="space-y-2">
                         {filteredUsers.map((user) => (
                           <button
                             key={user.email}
+                            type="button"
                             onClick={() => {
                               if (!selectedEmails.includes(user.email.toLowerCase())) {
                                 setSelectedUsers([...selectedUsers, user]);
                               }
                             }}
-                            className="bg-white p-2.5 rounded-lg border border-blue-200 hover:border-blue-400 hover:shadow-sm transition-all flex items-center gap-2 text-left w-full"
+                            className="flex w-full items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white p-3 text-left text-sm transition-all hover:border-purple-300 hover:shadow-sm"
                           >
-                            <div className="w-8 h-8 rounded-full bg-[#2b2973] flex items-center justify-center text-white text-xs font-medium flex-shrink-0">
-                              {user.fullName?.charAt(0) || user.email.charAt(0).toUpperCase()}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="font-medium text-gray-900 text-xs truncate">{user.fullName || '-'}</p>
-                              <p className="text-[10px] text-gray-500 truncate">{user.email}</p>
-                            </div>
-                            <svg className="w-4 h-4 text-blue-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                            </svg>
+                            <span className="min-w-0">
+                              <span className="block truncate font-medium text-gray-900">{user.fullName || '-'}</span>
+                              <span className="mt-0.5 block truncate text-xs text-gray-500">{user.email}</span>
+                            </span>
+                            <span className="shrink-0 text-xs font-medium text-purple-700">Ekle</span>
                           </button>
                         ))}
                         <div ref={scrollSentinelRef} className="h-4" />
                         {loadingMoreUsers && (
                           <div className="flex justify-center py-3">
-                            <svg className="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <svg className="animate-spin h-5 w-5 text-purple-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
                               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
                             </svg>
@@ -806,9 +878,9 @@ export default function MailPage() {
                     void giseAudience.select(choice);
                   }} />
                 ) : (
-                <div className="space-y-3 min-w-0">
-                  <h3 className="text-sm font-medium text-gray-700 flex items-center gap-2 flex-wrap">
-                    <span className="w-2 h-2 bg-gray-400 rounded-full"></span>
+                <div className="flex flex-col gap-3 min-w-0 lg:min-h-0 lg:h-full">
+                  <h3 className="min-h-[32px] text-sm font-medium text-gray-700 flex items-center gap-2 flex-wrap">
+                    <span className="w-2 h-2 bg-purple-500 rounded-full"></span>
                     Mevcut Kampanyalar ({availableCampaigns.length})
                     {loadingCampaigns && (
                       <span className="text-xs text-gray-400">Yükleniyor...</span>
@@ -844,7 +916,7 @@ export default function MailPage() {
                     )}
                   </div>
 
-                  <div className="bg-gray-50 rounded-xl p-4 min-h-[260px] max-h-[260px] overflow-y-auto space-y-2">
+                  <div className="flex-1 min-h-[260px] lg:min-h-0 max-h-[320px] lg:max-h-full bg-gray-50 rounded-xl p-3 overflow-y-auto space-y-2">
                     {loadingCampaigns ? (
                       <div className="h-full flex items-center justify-center py-8">
                         <svg className="animate-spin h-6 w-6 text-purple-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -880,8 +952,8 @@ export default function MailPage() {
                 )}
 
                 {/* Sağ: Seçilen Havuz */}
-                <div className="space-y-3 min-w-0">
-                  <h3 className="text-sm font-medium text-gray-700 flex items-center gap-2 flex-wrap">
+                <div className="flex flex-col gap-3 min-w-0 lg:min-h-0 lg:h-full">
+                  <h3 className="min-h-[32px] text-sm font-medium text-gray-700 flex items-center gap-2 flex-wrap">
                     <span className="w-2 h-2 bg-green-500 rounded-full"></span>
                     Seçilen Havuz
                     {(useAllUsers || hasGiseAudience || selectedCampaigns.length > 0 || selectedUsers.length > 0 || excelEmails.length > 0) && (
@@ -913,7 +985,7 @@ export default function MailPage() {
                   <div
                     onDragOver={handleDragOver}
                     onDrop={handleDrop}
-                    className={`bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-4 min-h-[260px] max-h-[260px] overflow-y-auto border-2 border-dashed transition-all ${
+                    className={`flex-1 bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-4 min-h-[260px] lg:min-h-0 max-h-[320px] lg:max-h-full overflow-y-auto border-2 border-dashed transition-all ${
                       draggedCampaign ? 'border-green-400 bg-green-100' : 'border-green-200'
                     }`}
                   >
@@ -1018,9 +1090,6 @@ export default function MailPage() {
           {/* Step 3: Template Selection */}
           {currentStep === 3 && (
             <div className="space-y-4">
-              <h2 className="text-lg font-semibold text-gray-900">Şablon ve Konu</h2>
-              <p className="text-sm text-gray-500">Mail için şablon seçin ve konu girin</p>
-              
               {/* Konu Alanı */}
               <div className="mb-4">
                 <div className="flex items-center gap-2 mb-2">
@@ -1067,9 +1136,9 @@ export default function MailPage() {
                     <a href="/panel/templates/new" className="text-[#2b2973] font-medium hover:underline">Şablon Oluştur →</a>
                   </div>
                 ) : (
-                  <div className="space-y-4">
-                    {/* İlk 4 — kare kart */}
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="space-y-3">
+                    {/* İlk 4 — kompakt küçük kart */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                       {templates.slice(0, 4).map((template) => (
                         <div key={template.id} className="relative">
                           <button
@@ -1078,29 +1147,39 @@ export default function MailPage() {
                               setSelectedTemplate(template.id);
                               setSubject(template.subject || '');
                             }}
-                            className={`w-full relative p-3 rounded-xl border-2 transition-all text-left ${
+                            className={`w-full relative p-2 rounded-xl border-2 transition-all text-left ${
                               selectedTemplate === template.id
                                 ? 'border-purple-500 bg-purple-50'
-                                : 'border-gray-200 hover:border-purple-300'
+                                : 'border-gray-200 hover:border-purple-300 bg-white'
                             }`}
                           >
-                            <div className="w-full aspect-square bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg mb-3 overflow-hidden relative">
+                            <div className="w-full h-32 bg-white border border-gray-100 rounded-lg mb-2 overflow-hidden relative">
                               {template.htmlContent ? (
                                 <iframe
                                   srcDoc={(() => {
+                                    const previewCss = '<style>html,body{overflow:hidden !important;margin:0 !important;padding:0 !important;scrollbar-width:none !important;}::-webkit-scrollbar{display:none !important;}</style>';
                                     const isFullHtml = template.htmlContent.trim().startsWith('<!DOCTYPE') || template.htmlContent.trim().toLowerCase().startsWith('<html');
                                     if (isFullHtml) {
-                                      return template.htmlContent.replace('<body', '<body style="transform:scale(0.25);transform-origin:top left;width:400%;pointer-events:none;margin:0;padding:4px;"');
+                                      return template.htmlContent.includes('</head>')
+                                        ? template.htmlContent.replace('</head>', `${previewCss}</head>`)
+                                        : `${previewCss}${template.htmlContent}`;
                                     }
-                                    return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:4px;transform:scale(0.25);transform-origin:top left;width:400%;pointer-events:none;}${template.cssContent || ''}</style></head><body>${template.htmlContent}</body></html>`;
+                                    return `<!DOCTYPE html><html><head><meta charset="utf-8">${previewCss}<style>${template.cssContent || ''}</style></head><body>${template.htmlContent}</body></html>`;
                                   })()}
-                                  className="w-full h-full border-0 pointer-events-none"
+                                  scrolling="no"
+                                  style={{
+                                    width: '640px',
+                                    height: '640px',
+                                    transform: 'translateX(-50%) scale(0.36)',
+                                    transformOrigin: 'top center',
+                                  }}
+                                  className="absolute top-0 left-1/2 border-0 overflow-hidden pointer-events-none"
                                   title={template.name}
                                   sandbox=""
                                 />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center">
-                                  <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <svg className="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                   </svg>
                                 </div>
@@ -1119,7 +1198,7 @@ export default function MailPage() {
                                     setPreviewTemplate(template.id);
                                   }
                                 }}
-                                className="absolute bottom-2 right-2 px-2 py-1 bg-white border border-gray-300 rounded-md text-xs text-gray-600 hover:bg-gray-50 shadow-sm flex items-center gap-1"
+                                className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-white/95 border border-gray-300 rounded text-[11px] text-gray-600 hover:bg-gray-50 shadow-sm flex items-center gap-1"
                               >
                                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -1128,11 +1207,11 @@ export default function MailPage() {
                                 Önizle
                               </span>
                             </div>
-                            <h3 className="font-semibold text-gray-900 text-sm truncate">{template.name}</h3>
-                            <p className="text-xs text-gray-500 mt-1 line-clamp-2">{template.description || 'Açıklama yok'}</p>
+                            <h3 className="font-semibold text-gray-900 text-xs truncate">{template.name}</h3>
+                            <p className="text-[11px] text-gray-500 mt-0.5 truncate">{template.description || 'Açıklama yok'}</p>
                             {selectedTemplate === template.id && (
-                              <div className="absolute top-2 right-2 w-5 h-5 bg-purple-500 rounded-full flex items-center justify-center">
-                                <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                              <div className="absolute top-1.5 right-1.5 w-4 h-4 bg-purple-500 rounded-full flex items-center justify-center">
+                                <svg className="w-2.5 h-2.5 text-white" fill="currentColor" viewBox="0 0 20 20">
                                   <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                                 </svg>
                               </div>
@@ -1142,13 +1221,13 @@ export default function MailPage() {
                       ))}
                     </div>
 
-                    {/* 5+ — satır satır */}
+                    {/* 5+ — küçük önizlemesiz sade satır listesi */}
                     {templates.length > 4 && (
-                      <div className="flex flex-col gap-2">
+                      <div className="flex flex-col gap-1.5">
                         {templates.slice(4).map((template) => (
                           <div
                             key={template.id}
-                            className={`flex items-center gap-3 p-2.5 rounded-xl border-2 transition-all ${
+                            className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl border transition-all ${
                               selectedTemplate === template.id
                                 ? 'border-purple-500 bg-purple-50'
                                 : 'border-gray-200 hover:border-purple-300 bg-white'
@@ -1162,31 +1241,11 @@ export default function MailPage() {
                               }}
                               className="flex items-center gap-3 flex-1 min-w-0 text-left"
                             >
-                              <div className="w-14 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100">
-                                {template.htmlContent ? (
-                                  <iframe
-                                    srcDoc={(() => {
-                                      const isFullHtml = template.htmlContent.trim().startsWith('<!DOCTYPE') || template.htmlContent.trim().toLowerCase().startsWith('<html');
-                                      if (isFullHtml) {
-                                        return template.htmlContent.replace('<body', '<body style="transform:scale(0.2);transform-origin:top left;width:500%;pointer-events:none;margin:0;padding:2px;"');
-                                      }
-                                      return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:2px;transform:scale(0.2);transform-origin:top left;width:500%;pointer-events:none;}${template.cssContent || ''}</style></head><body>${template.htmlContent}</body></html>`;
-                                    })()}
-                                    className="w-full h-full border-0 pointer-events-none"
-                                    title={template.name}
-                                    sandbox=""
-                                  />
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center">
-                                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                    </svg>
-                                  </div>
-                                )}
-                              </div>
                               <div className="min-w-0 flex-1">
                                 <h3 className="font-semibold text-gray-900 text-sm truncate">{template.name}</h3>
-                                <p className="text-xs text-gray-500 truncate">{template.description || 'Açıklama yok'}</p>
+                                {template.description && (
+                                  <p className="text-xs text-gray-500 truncate">{template.description}</p>
+                                )}
                               </div>
                               {selectedTemplate === template.id && (
                                 <div className="w-5 h-5 flex-shrink-0 bg-purple-500 rounded-full flex items-center justify-center">
@@ -1199,7 +1258,7 @@ export default function MailPage() {
                             <button
                               type="button"
                               onClick={() => setPreviewTemplate(template.id)}
-                              className="flex-shrink-0 px-2.5 py-1.5 bg-white border border-gray-300 rounded-md text-xs text-gray-600 hover:bg-gray-50 flex items-center gap-1"
+                              className="flex-shrink-0 px-2.5 py-1 bg-white border border-gray-300 rounded-md text-xs text-gray-600 hover:bg-gray-50 flex items-center gap-1"
                             >
                               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -1692,71 +1751,6 @@ export default function MailPage() {
                 </div>
               )}
             </div>
-          )}
-        </div>
-
-        {/* Navigation Buttons */}
-        <div className="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
-          <button
-            onClick={() => {
-              if (currentStep === 2) giseAudience.cancel();
-              setCurrentStep(currentStep - 1);
-            }}
-            disabled={currentStep === 1}
-            className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-xl transition-all ${
-              currentStep === 1
-                ? 'text-gray-300 cursor-not-allowed'
-                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
-            }`}
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-            Geri
-          </button>
-
-          {currentStep < totalSteps ? (
-            <button
-              onClick={() => setCurrentStep(currentStep + 1)}
-              disabled={!canProceed()}
-              className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium rounded-xl transition-all ${
-                canProceed()
-                  ? 'bg-gradient-to-r from-[#2b2973] to-[#4a3f9f] text-white hover:shadow-lg hover:shadow-purple-500/25'
-                  : 'bg-gray-200 text-gray-400 cursor-not-allowed'
-              }`}
-            >
-              İleri
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-          ) : (
-            <button
-              onClick={handleSend}
-              disabled={!canProceed() || sending}
-              className={`flex items-center gap-2 px-6 py-2.5 text-sm font-medium rounded-xl transition-all ${
-                canProceed() && !sending
-                  ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white hover:shadow-lg hover:shadow-green-500/25'
-                  : 'bg-gray-200 text-gray-400 cursor-not-allowed'
-              }`}
-            >
-              {sending ? (
-                <>
-                  <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                  </svg>
-                  Gönderiliyor...
-                </>
-              ) : (
-                <>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                  </svg>
-                  Gönder
-                </>
-              )}
-            </button>
           )}
         </div>
       </div>

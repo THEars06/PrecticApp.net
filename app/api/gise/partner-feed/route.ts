@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { parseAspectRatio, type PartnerFeedEvent, type PartnerFeedImage } from '@/lib/partnerFeedImages';
+import { normalizeTr, parseAspectRatio, type PartnerFeedEvent, type PartnerFeedImage } from '@/lib/partnerFeedImages';
 
 type RawFeedImage = {
   src?: string | null;
@@ -25,14 +25,6 @@ type RawFeedItem = {
 const DEFAULT_CORE = 'https://core.gisekibris.com';
 const DEFAULT_FEED_ID = 'ee5030b706d64fe2bdc9';
 const FETCH_TIMEOUT_MS = 12_000;
-
-function normalizeTr(value: string): string {
-  return value
-    .trim()
-    .toLocaleLowerCase('tr-TR')
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '');
-}
 
 function cleanString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -70,9 +62,39 @@ function mapItem(item: RawFeedItem | null): PartnerFeedEvent | null {
   return { id, name, image: images[0].src, images, url };
 }
 
+async function eventImage(image: PartnerFeedImage, signal: AbortSignal) {
+  const url = new URL(image.src);
+  if (url.origin !== 'https://img-cdn.gisekibris.com') {
+    return NextResponse.json({ error: 'image-source' }, { status: 400 });
+  }
+  const response = await fetch(url, { signal, redirect: 'error', cache: 'no-store' });
+  const type = response.headers.get('content-type')?.split(';')[0] || '';
+  const limit = 10 * 1024 * 1024;
+  if (!response.ok || !response.body || !['image/jpeg', 'image/png', 'image/webp'].includes(type)
+      || Number(response.headers.get('content-length')) > limit) {
+    return NextResponse.json({ error: 'image-invalid' }, { status: 422 });
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > limit) {
+      await reader.cancel();
+      return NextResponse.json({ error: 'image-size' }, { status: 413 });
+    }
+    chunks.push(value);
+  }
+  return new NextResponse(Buffer.concat(chunks), { headers: { 'Content-Type': type } });
+}
+
 export async function GET(request: NextRequest) {
   const q = (request.nextUrl.searchParams.get('q') || '').trim();
-  if (!q) {
+  const eventId = request.nextUrl.searchParams.get('eventId');
+  const kind = request.nextUrl.searchParams.get('kind');
+  if (!q && !eventId && request.nextUrl.searchParams.get('list') !== '1') {
     return NextResponse.json({ events: [] as PartnerFeedEvent[] });
   }
 
@@ -114,12 +136,18 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'feed-invalid' }, { status: 502 });
     }
 
-    const needle = normalizeTr(q);
-    const events = (raw as (RawFeedItem | null)[])
+    const items = (raw as (RawFeedItem | null)[])
       .map(mapItem)
-      .filter((item): item is PartnerFeedEvent => !!item)
+      .filter((item): item is PartnerFeedEvent => !!item);
+    if (eventId) {
+      const image = items.find(item => item.id === eventId)?.images.find(item => item.kind === kind);
+      if (!image) return NextResponse.json({ error: 'image-missing' }, { status: 404 });
+      return await eventImage(image, controller.signal);
+    }
+    const needle = normalizeTr(q);
+    const events = items
       .filter((item) => normalizeTr(item.name).includes(needle))
-      .slice(0, 40);
+      .slice(0, q ? 40 : 100);
 
     return NextResponse.json(
       { events },

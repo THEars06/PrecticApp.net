@@ -177,30 +177,35 @@ export default function SmsTemplatesPage() {
   const previewLen = personalizePreview(textContent).length;
 
   return (
-    <div className="space-y-6 text-black">
+    <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold !text-black" style={{ color: '#000' }}>SMS Şablonları</h1>
-          <p className="text-sm text-gray-600 mt-1">
+          <h1 className="text-2xl font-bold text-gray-900">SMS Şablonları</h1>
+          <p className="text-sm text-gray-500 mt-1">
             Düz metin şablonları — {'{{fullName}}'}, {'{{email}}'} vb.
           </p>
         </div>
-        {listTab === 'marketing' ? (
-          <button
-            type="button"
-            onClick={openCreate}
-            className="px-4 py-2.5 text-sm font-medium rounded-xl bg-[#2b2973] text-white"
-          >
-            Yeni Şablon
-          </button>
-        ) : (
-          <Link
-            href="/panel/otomatik-bildirimler"
-            className="px-4 py-2.5 text-sm font-medium rounded-xl border border-gray-200 text-gray-800 hover:bg-gray-50"
-          >
-            Otomatik Bildirimler
-          </Link>
-        )}
+        <div className="flex items-center gap-3">
+          {listTab === 'marketing' ? (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#2b2973] to-[#4a3f9f] text-white text-sm font-semibold rounded-xl hover:shadow-lg hover:shadow-purple-500/25 transition-all"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              </svg>
+              Yeni şablon oluştur
+            </button>
+          ) : (
+            <Link
+              href="/panel/otomatik-bildirimler"
+              className="flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 text-gray-800 text-sm font-medium rounded-xl hover:bg-gray-50 transition-all"
+            >
+              Otomatik Bildirimler
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -228,72 +233,129 @@ export default function SmsTemplatesPage() {
         </button>
       </div>
       {listTab === 'otomatik' ? (
-        <p className="text-xs text-gray-500 -mt-2">
+        <p className="text-xs text-gray-500 -mt-3">
           Gişe iade, iptal, erteleme ve davetiye bildirimlerine bağlı SMS şablonları.
         </p>
       ) : null}
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden text-black">
-        {loading ? (
-          <div className="py-16 text-center text-gray-500 text-sm">Yükleniyor...</div>
-        ) : filteredTemplates.length === 0 ? (
-          <div className="py-16 text-center text-gray-500 text-sm">
-            {listTab === 'otomatik'
-              ? 'Otomatik şablon yok — Otomatik Bildirimler’den bağlayın.'
-              : 'Henüz marketing şablon yok'}
+      {loading ? (
+        <div className="flex items-center justify-center py-20">
+          <svg className="animate-spin h-8 w-8 text-[#2b2973]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+        </div>
+      ) : filteredTemplates.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center">
+          <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
           </div>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {filteredTemplates.map((t) => (
-              <div
-                key={t.id}
-                className="p-4 flex flex-col sm:flex-row sm:items-start gap-3 justify-between"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="font-semibold !text-black" style={{ color: '#000' }}>{t.name}</p>
-                    {autoIds.has(t.id) ? (
-                      <span className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-semibold">
-                        Otomatik
-                      </span>
-                    ) : null}
-                    {!t.isActive && (
-                      <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
-                        Pasif
-                      </span>
-                    )}
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            {listTab === 'otomatik' ? 'Otomatik şablon yok' : 'Henüz marketing şablon yok'}
+          </h3>
+          <p className="text-gray-500 mb-6">
+            {listTab === 'otomatik'
+              ? 'Otomatik Bildirimler sayfasından şablon bağlandığında burada görünür.'
+              : 'İlk SMS şablonunuzu oluşturmak için başlayın'}
+          </p>
+          {listTab === 'marketing' ? (
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#2b2973] to-[#4a3f9f] text-white text-sm font-semibold rounded-xl hover:shadow-lg hover:shadow-purple-500/25 transition-all"
+            >
+              Yeni şablon oluştur
+            </button>
+          ) : (
+            <Link
+              href="/panel/otomatik-bildirimler"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#2b2973] text-white text-sm font-medium rounded-lg hover:bg-[#1e1e5c] transition-colors"
+            >
+              Otomatik Bildirimler
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {filteredTemplates.map((t) => (
+            <div
+              key={t.id}
+              className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:border-[#2b2973]/40 hover:shadow-md transition-all group flex flex-col"
+            >
+              {/* SMS Önizleme Alanı */}
+              <div className="h-36 bg-gradient-to-br from-gray-50 to-gray-100 border-b border-gray-200 relative overflow-hidden p-3">
+                {t.textContent ? (
+                  <div className="h-full overflow-hidden rounded-xl rounded-bl-sm bg-white border border-gray-200/80 px-2.5 py-2 shadow-xs">
+                    <p className="text-[11px] leading-relaxed text-gray-700 whitespace-pre-wrap break-words line-clamp-5">
+                      {t.textContent}
+                    </p>
                   </div>
-                  {t.description && (
-                    <p className="text-xs text-gray-600 mt-0.5">{t.description}</p>
-                  )}
-                  <p className="text-sm mt-2 whitespace-pre-wrap !text-black" style={{ color: '#000' }}>
-                    {t.textContent}
-                  </p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {t.textContent.length}/{SMS_MAX_CHARS}
-                  </p>
-                </div>
-                <div className="flex gap-2 shrink-0">
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <svg className="w-9 h-9 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    </svg>
+                  </div>
+                )}
+
+                {/* Hover overlay */}
+                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 px-2">
                   <button
                     type="button"
                     onClick={() => openEdit(t)}
-                    className="px-3 py-1.5 text-sm border rounded-lg hover:bg-gray-50 !text-black"
+                    className="px-2.5 py-1 bg-white text-gray-900 text-xs font-medium rounded-lg hover:bg-gray-100 transition-colors"
                   >
                     Düzenle
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleteId(t.id)}
-                    className="px-3 py-1.5 text-sm border border-red-200 text-red-600 rounded-lg hover:bg-red-50"
+                    className="px-2.5 py-1 bg-red-500 text-white text-xs font-medium rounded-lg hover:bg-red-600 transition-colors"
                   >
                     Sil
                   </button>
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+
+              {/* Content */}
+              <div className="p-3 flex-1 flex flex-col">
+                <div className="flex items-center gap-1.5">
+                  <h3 className="font-semibold text-sm text-gray-900 truncate flex-1 min-w-0">
+                    {t.name}
+                  </h3>
+                  {autoIds.has(t.id) ? (
+                    <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
+                      Otomatik
+                    </span>
+                  ) : null}
+                  {!t.isActive && (
+                    <span className="shrink-0 rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-medium text-gray-600">
+                      Pasif
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 mt-1 truncate">
+                  {t.description || 'Açıklama yok'}
+                </p>
+                <div className="flex items-center justify-between mt-auto pt-2.5 mt-2.5 border-t border-gray-100">
+                  <span className="text-[11px] text-gray-400">
+                    {t.textContent.length}/{SMS_MAX_CHARS} kr
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openEdit(t)}
+                    className="text-xs text-[#2b2973] font-medium hover:underline"
+                  >
+                    Düzenle →
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

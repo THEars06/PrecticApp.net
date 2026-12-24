@@ -47,6 +47,16 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
       ],
     },
     {
+      label: 'Marketing',
+      items: [
+        {
+          name: 'Instagram Gönderileri',
+          href: '/panel/marketing',
+          icon: 'M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM16 12a4 4 0 11-8 0 4 4 0 018 0zM17.5 6.5h.01',
+        },
+      ],
+    },
+    {
       label: 'Mail',
       items: [
         {

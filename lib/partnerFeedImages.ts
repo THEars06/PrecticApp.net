@@ -6,6 +6,10 @@ export type PartnerFeedImage = {
   aspectRatio?: string;
 };
 
+export function normalizeTr(value: string): string {
+  return value.trim().toLocaleLowerCase('tr-TR').normalize('NFD').replace(/\p{M}/gu, '');
+}
+
 export type PartnerFeedEvent = {
   id: string;
   name: string;

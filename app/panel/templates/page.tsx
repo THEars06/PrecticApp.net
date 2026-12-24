@@ -264,49 +264,58 @@ export default function TemplatesPage() {
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {filteredTemplates.map((template) => (
-            <div key={template.id} className="bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all group">
+            <div key={template.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:border-[#2b2973]/40 hover:shadow-md transition-all group">
               {/* Thumbnail / Preview - HTML önizleme */}
-              <div className="h-40 bg-gradient-to-br from-gray-50 to-gray-100 relative overflow-hidden">
+              <div className="h-36 bg-white border-b border-gray-200 relative overflow-hidden">
                 {template.htmlContent ? (
                   <iframe
                     srcDoc={(() => {
+                      const previewCss = '<style>html,body{overflow:hidden !important;margin:0 !important;padding:0 !important;scrollbar-width:none !important;}::-webkit-scrollbar{display:none !important;}</style>';
                       const isFullHtml = template.htmlContent.trim().startsWith('<!DOCTYPE') || template.htmlContent.trim().toLowerCase().startsWith('<html');
                       if (isFullHtml) {
-                        // Tam HTML — sadece scale ekle
-                        return template.htmlContent.replace('<body', '<body style="transform:scale(0.4);transform-origin:top left;width:250%;pointer-events:none;margin:0;padding:8px;"');
+                        return template.htmlContent.includes('</head>')
+                          ? template.htmlContent.replace('</head>', `${previewCss}</head>`)
+                          : `${previewCss}${template.htmlContent}`;
                       }
-                      return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;padding:8px;transform:scale(0.4);transform-origin:top left;width:250%;pointer-events:none;}${template.cssContent || ''}</style></head><body>${template.htmlContent}</body></html>`;
+                      return `<!DOCTYPE html><html><head><meta charset="utf-8">${previewCss}<style>${template.cssContent || ''}</style></head><body>${template.htmlContent}</body></html>`;
                     })()}
-                    className="w-full h-full border-0 pointer-events-none"
+                    scrolling="no"
+                    style={{
+                      width: '640px',
+                      height: '640px',
+                      transform: 'translateX(-50%) scale(0.38)',
+                      transformOrigin: 'top center',
+                    }}
+                    className="absolute top-0 left-1/2 border-0 overflow-hidden pointer-events-none"
                     title={template.name}
                     sandbox=""
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <svg className="w-12 h-12 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-9 h-9 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                   </div>
                 )}
                 {/* Hover overlay */}
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 px-2">
                   <Link
                     href={editHref(template)}
-                    className="px-3 py-1.5 bg-white text-gray-900 text-sm font-medium rounded-lg hover:bg-gray-100 transition-colors"
+                    className="px-2.5 py-1 bg-white text-gray-900 text-xs font-medium rounded-lg hover:bg-gray-100 transition-colors"
                   >
                     Düzenle
                   </Link>
                   <button
                     onClick={() => handleClone(template.id)}
-                    className="px-3 py-1.5 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition-colors"
+                    className="px-2.5 py-1 bg-blue-500 text-white text-xs font-medium rounded-lg hover:bg-blue-600 transition-colors"
                   >
                     Kopyala
                   </button>
                   <button
                     onClick={() => setDeleteModal(template.id)}
-                    className="px-3 py-1.5 bg-red-500 text-white text-sm font-medium rounded-lg hover:bg-red-600 transition-colors"
+                    className="px-2.5 py-1 bg-red-500 text-white text-xs font-medium rounded-lg hover:bg-red-600 transition-colors"
                   >
                     Sil
                   </button>
@@ -314,8 +323,8 @@ export default function TemplatesPage() {
               </div>
               
               {/* Content */}
-              <div className="p-4">
-                <div className="flex items-center gap-2">
+              <div className="p-3">
+                <div className="flex items-center gap-1.5">
                   {editingId === template.id ? (
                     <input
                       type="text"
@@ -328,18 +337,18 @@ export default function TemplatesPage() {
                         if (e.key === 'Escape') cancelRename();
                       }}
                       onBlur={() => handleRename(template.id)}
-                      className="flex-1 min-w-0 px-2 py-1 border border-[#2b2973] rounded-lg text-sm font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#2b2973]/20"
+                      className="flex-1 min-w-0 px-2 py-0.5 border border-[#2b2973] rounded-lg text-xs font-semibold text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#2b2973]/20"
                     />
                   ) : (
-                    <h3 className="font-semibold text-gray-900 truncate flex-1 min-w-0">{template.name}</h3>
+                    <h3 className="font-semibold text-sm text-gray-900 truncate flex-1 min-w-0">{template.name}</h3>
                   )}
                   {autoIds.has(template.id) ? (
-                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                    <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
                       Otomatik
                     </span>
                   ) : null}
                   {isTemplate2(template) ? (
-                    <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                    <span className="shrink-0 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
                       Şablon 2
                     </span>
                   ) : null}
@@ -350,7 +359,7 @@ export default function TemplatesPage() {
                       title="Kaydet"
                       className="shrink-0 text-emerald-600 hover:text-emerald-700 disabled:opacity-50"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                       </svg>
                     </button>
@@ -360,15 +369,15 @@ export default function TemplatesPage() {
                       title="İsmi düzenle"
                       className="shrink-0 text-gray-400 hover:text-[#2b2973] transition-colors"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                       </svg>
                     </button>
                   )}
                 </div>
-                <p className="text-sm text-gray-500 mt-1 line-clamp-2">{template.description || 'Açıklama yok'}</p>
-                <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
-                  <span className="text-xs text-gray-400">
+                <p className="text-xs text-gray-500 mt-1 truncate">{template.description || 'Açıklama yok'}</p>
+                <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-gray-100">
+                  <span className="text-[11px] text-gray-400">
                     {new Date(template.createdAt).toLocaleDateString('tr-TR')}
                   </span>
                   <Link
